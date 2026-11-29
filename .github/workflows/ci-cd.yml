@@ -62,7 +62,8 @@ jobs:
     concurrency:
       group: production       # jamais deux déploiements en même temps
       cancel-in-progress: false
-     - name: Déploiement via SSH
+    steps:
+      - name: Déploiement via SSH
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
