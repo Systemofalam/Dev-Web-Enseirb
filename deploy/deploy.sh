@@ -12,14 +12,14 @@ set -a; source "$APP_DIR/.env"; set +a
 
 echo "==> Build (rien n'est encore touché en prod)"
 cd "$APP_DIR/backend/database"
-npm ci --no-audit --no-fund
+npm ci --include=dev --no-audit --no-fund   # NODE_ENV=production dans .env : sans --include=dev, npm saute les devDependencies (vite, prisma...)
 npx --no-install prisma generate
 
 cd "$APP_DIR/backend"
-npm ci --no-audit --no-fund
+npm ci --include=dev --no-audit --no-fund
 
 cd "$APP_DIR/frontend"
-npm ci --no-audit --no-fund
+npm ci --include=dev --no-audit --no-fund
 npm run build
 
 echo "==> Sauvegarde de la base"
