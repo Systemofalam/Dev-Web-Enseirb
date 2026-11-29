@@ -18,14 +18,14 @@ export default defineConfig({
     },
   },
   // En dev, /api/* est redirigé vers le backend local (même comportement que Nginx en prod).
-+  // Côté front, appelez toujours l'API en relatif : fetch('/api/movies/search?q=...')
-+  server: {
-+    proxy: {
-+      '/api': {
-+        target: 'http://localhost:3000',
-+        changeOrigin: true,
-+        rewrite: (path) => path.replace(/^\/api/, ''),
-+      },
-+    },
-+  },
+  // Côté front, appelez toujours l'API en relatif : fetch('/api/movies/search?q=...')
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ''),
+      },
+    },
+  },
 })
