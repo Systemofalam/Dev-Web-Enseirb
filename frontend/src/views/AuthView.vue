@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import movies from '../mocks/movies.json'
 import { posterUrl } from '../services/catalog'
+import { useAuthStore } from '../stores/auth'
 
 // Fond décoratif : affiches uniques issues des données de test (24 = grille 6 x 4)
 const posters = [
@@ -42,10 +44,22 @@ const info = computed(() =>
       },
 )
 
-// TODO (8.3 / 9.2 / 9.3) : appeler le store d'authentification
-function handleSubmit() {
+const auth = useAuthStore()
+const router = useRouter()
+const route = useRoute()
+const isSubmitting = ref(false)
+
+// Après connexion, retour à la page demandée (ex. /favorites) si elle est fournie par la garde de route
+function redirectTarget(): string {
+  const target = route.query.redirect
+  return typeof target === 'string' && target.startsWith('/') && !target.startsWith('//')
+    ? target
+    : '/'
+}
+
+async function handleSubmit() {
   // 1. Check and alert if password !== password confirm
-  if (isRegister.value && password.value !== passwordConfirm.value && props.mode === 'register') {
+  if (isRegister.value && password.value !== passwordConfirm.value) {
     alert('Les mots de passe ne correspondent pas.')
     return
   }
@@ -62,12 +76,20 @@ function handleSubmit() {
     return
   }
 
-  // TODO: appeler le store d'authentification pour login ou register
-  console.log('Submitting form with:', {
-    email: email.value,
-    password: password.value,
-    passwordConfirm: passwordConfirm.value,
-  })
+  // 4. Appel de l'API via le store (inscription puis connexion, ou connexion seule)
+  isSubmitting.value = true
+  try {
+    if (isRegister.value) {
+      await auth.register(email.value, password.value, passwordConfirm.value)
+    } else {
+      await auth.login(email.value, password.value)
+    }
+    await router.push(redirectTarget())
+  } catch (error) {
+    alert(error instanceof Error ? error.message : 'Une erreur est survenue.')
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 
@@ -116,7 +138,9 @@ function handleSubmit() {
                   required
                 />
               </label>
-              <button type="submit" class="submit-btn">{{ submitLabel }}</button>
+              <button type="submit" class="submit-btn" :disabled="isSubmitting">
+                {{ submitLabel }}
+              </button>
             </form>
           </div>
         </Transition>

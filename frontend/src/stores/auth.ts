@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
+import { loginAccount, registerAccount } from '../services/auth'
+
 // Clés de stockage de la session côté client (cf. ProjetWeb.md §9.3 : persistance de la session)
 const ACCESS_TOKEN_KEY = 'seenflix.accessToken'
 const REFRESH_TOKEN_KEY = 'seenflix.refreshToken'
@@ -55,6 +57,18 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // Connexion : appelle POST /auth/login puis enregistre la session
+  async function login(email: string, password: string) {
+    const tokens = await loginAccount(email, password)
+    setSession({ ...tokens, user: { email } })
+  }
+
+  // Inscription : appelle POST /auth/register (qui ne renvoie pas de tokens), puis connecte l'utilisateur
+  async function register(email: string, password: string, confirmPassword: string) {
+    await registerAccount(email, password, confirmPassword)
+    await login(email, password)
+  }
+
   // Supprime la session (déconnexion)
   function logout() {
     accessToken.value = null
@@ -66,5 +80,14 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem(USER_KEY)
   }
 
-  return { accessToken, refreshToken, user, isAuthenticated, setSession, logout }
+  return {
+    accessToken,
+    refreshToken,
+    user,
+    isAuthenticated,
+    setSession,
+    login,
+    register,
+    logout,
+  }
 })
