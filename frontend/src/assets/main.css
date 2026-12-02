@@ -21,8 +21,16 @@
   --font-body: 'Google Sans', system-ui, sans-serif;
 }
 
+/* Pas de marge par défaut du navigateur : évite le contour blanc et le scroll parasite */
+html,
+body {
+  margin: 0;
+}
+
 body {
   font-family: var(--font-body);
+  /* Fond gris clair commun à toutes les pages (les cartes restent blanches) */
+  background-color: #f1f2f4;
 }
 
 h1,

@@ -12,6 +12,8 @@ declare module 'vue-router' {
   interface RouteMeta {
     /** Page réservée aux utilisateurs connectés (redirection vers /login) */
     requiresAuth?: boolean
+    /** Page occupant toute la largeur de l'écran (pas de limite du conteneur de App.vue) */
+    fullBleed?: boolean
   }
 }
 
@@ -22,12 +24,14 @@ export const routes: RouteRecordRaw[] = [
     name: 'login',
     component: AuthView,
     props: { mode: 'login' },
+    meta: { fullBleed: true },
   },
   {
     path: '/register',
     name: 'register',
     component: AuthView,
     props: { mode: 'register' },
+    meta: { fullBleed: true },
   },
   { path: '/search', name: 'search', component: SearchView },
   {
