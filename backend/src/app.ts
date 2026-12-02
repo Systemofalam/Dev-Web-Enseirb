@@ -1,7 +1,7 @@
 import cors from "cors";
 import express, { type Express } from "express";
 
-import { caseConverter } from "./middlewares/caseConverter.middleware.ts";
+import { caseConverter } from "./middlewares/case-converter.middleware.ts";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.ts";
 import { router } from "./routes/index.ts";
 
