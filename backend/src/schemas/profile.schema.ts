@@ -1,4 +1,4 @@
-import { z } from "zod"; 
+import { z } from "zod";
 
 export const postFavoriteSchema = z.object({
   tmdbId: z.coerce.number().int().positive(),

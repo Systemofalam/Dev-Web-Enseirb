@@ -3,7 +3,7 @@ import { prisma } from "../prisma/client.ts";
 
 export type { Contract };
 
-export type MovieType = 'movie' | 'tv';
+export type MovieType = "movie" | "tv";
 
 export function findContractByTmdbId(tmdbId: number, type: MovieType): Promise<Contract | null> {
   return prisma.contract.findUnique({ where: { tmdbId_type: { tmdbId, type } } });

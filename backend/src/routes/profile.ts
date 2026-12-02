@@ -1,12 +1,11 @@
-import { Router } from "express";
-
+import { requireAuth } from "@middlewares/auth.middleware";
 import { postFavoriteSchema } from "@schemas/profile.schema";
 import {
   addMovieToFavorite,
   getFavoriteMovies,
   removeMovieFromFavorite,
 } from "@services/favorites.service";
-import { requireAuth } from "@middlewares/auth.middleware";
+import { Router } from "express";
 
 export const profileRouter: Router = Router();
 
