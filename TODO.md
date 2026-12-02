@@ -24,7 +24,7 @@ Legend: **Lvl** = priority level from the spec (1 = must, 2 = quality, 3 = bonus
 | 1.2 | Config loader + `.env` / `.env.example` (JWT secrets, DB URL, TMDB key, port) | 1.1 | 1 | Lucas | ☑ |
 | 1.3 | Express app + server bootstrap (app separated from listen, for tests) | 1.1  | 1   | Lucas | ☑      |
 | 1.4 | `morgan` HTTP logs + app logger (pino/winston)                  | 1.3        | 2   | Asad | ☐      |
-| 1.5 | Central error middleware + `AppError` → `{ error: { message, code } }` (400/401/404/409/500) | 1.3 | 2 | Asad | ☐ |
+| 1.5 | Central error middleware + `AppError` → `{ error: { message, code } }` (400/401/404/409/500) | 1.3 | 2 | Asad | ☑ |
 | 1.6 | Zod validation middleware (body / params / query)               | 1.5        | 2   | Asad | ☐      |
 | 1.7 | CORS for frontend                                               | 1.3        | 1   | Lucas | ☑      |
 
@@ -48,7 +48,7 @@ Legend: **Lvl** = priority level from the spec (1 = must, 2 = quality, 3 = bonus
 | 3.2 | Auth service: login (check password → access token)             | 3.1        | 1   | Lucas | ☑      |
 | 3.3 | `POST /auth/register` + validation (201/400/409)                | 3.1, 1.6   | 1   | Lucas | ☑      |
 | 3.4 | `POST /auth/login` + validation (200/400/401)                   | 3.2, 1.6   | 1   | Lucas | ☑      |
-| 3.5 | Auth middleware (Bearer access token → `req.user`, 401)         | 3.2, 1.5   | 1   | Lucas | ☐      |
+| 3.5 | Auth middleware (Bearer access token → `req.user`, 401)         | 3.2, 1.5   | 1   | Lucas | ☑      |
 | 3.6 | Refresh token generation (long TTL) returned at login           | 3.2, 2.4   | 3   | Lucas | ☑      |
 | 3.7 | `POST /auth/refresh` `{ refreshToken }` in body, rotation (200/401) | 3.6        | 3   | Lucas | ☑      |
 | 3.8 | (Optional) `POST /auth/logout` – revoke refresh token           | 3.7        | 3   | Lucas | ☐      |

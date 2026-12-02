@@ -1,8 +1,7 @@
-import { Router, type Request, type Response } from "express";
-
 import { ValidationError } from "@errors/index";
-import { getMovieDetails, searchMovies } from "@services/movie.service";
 import { requireAuth } from "@middlewares/auth.middleware";
+import { getMovieDetails, searchMovies } from "@services/movie.service";
+import { Router, type Request, type Response } from "express";
 
 export const moviesRouter = Router();
 
