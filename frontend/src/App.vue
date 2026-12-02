@@ -42,8 +42,8 @@
 }
 
 .page {
-  padding: 1.5rem 16px;
-  max-width: 60rem;
+  padding: 1rem 16px;
+  max-width: 80rem;
   margin: 0 auto;
 }
 
