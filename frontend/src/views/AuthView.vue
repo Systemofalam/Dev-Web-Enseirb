@@ -1,10 +1,10 @@
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
-const router = useRouter()
+const router = useRouter() // pour rediriger après connexion
 
 const email = ref('')
 const password = ref('')
@@ -14,6 +14,9 @@ const registerEmail = ref('')
 const registerPassword = ref('')
 const registerError = ref('')
 
+const route = useRoute() // page actuelle
+
+
 async function login() {
   error.value = ''
   if (!email.value || !password.value) {
@@ -22,7 +25,7 @@ async function login() {
   }
   try {
     await auth.login(email.value, password.value)
-    router.push('/search')
+    router.push(route.query.redirect || '/search')
   } catch (e) {
     error.value = e.message
   }
@@ -41,7 +44,7 @@ async function register() {
   try {
     await auth.register(registerEmail.value, registerPassword.value)
     await auth.login(registerEmail.value, registerPassword.value)
-    router.push('/search')
+    router.push(route.query.redirect || '/search')
   } catch (e) {
     registerError.value = e.message
   }
