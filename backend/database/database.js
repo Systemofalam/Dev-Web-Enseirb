@@ -89,6 +89,19 @@ export async function  createFavorite(userId, tmdbId, type, rating, comment) {
     })
 }
 
+/**
+ * Récupère les favoris d'un utilisateur
+ * @param userId
+ * @returns {Promise<*>}
+ */
+export async function getFavoritesByUserId(userId) {
+    return prisma.favorite.findMany({
+        where: {
+            userId,
+        },
+    });
+}
+
 //endregion
 
 //region Fonction Bcrypt
