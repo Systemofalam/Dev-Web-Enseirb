@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import movies from '../mocks/movies.json'
+import { errorMessage } from '../services/api-errors'
 import { posterUrl } from '../services/catalog'
+import { useAuthStore } from '../stores/auth'
+import { useToastStore } from '../stores/toast'
 
 // Fond décoratif : affiches uniques issues des données de test (24 = grille 6 x 4)
 const posters = [
@@ -42,32 +46,56 @@ const info = computed(() =>
       },
 )
 
-// TODO (8.3 / 9.2 / 9.3) : appeler le store d'authentification
-function handleSubmit() {
-  // 1. Check and alert if password !== password confirm
-  if (isRegister.value && password.value !== passwordConfirm.value && props.mode === 'register') {
-    alert('Les mots de passe ne correspondent pas.')
+const auth = useAuthStore()
+const toast = useToastStore()
+const router = useRouter()
+const route = useRoute()
+const isSubmitting = ref(false)
+
+// Après connexion, retour à la page demandée (ex. /favorites) si elle est fournie par la garde de route
+function redirectTarget(): string {
+  const target = route.query.redirect
+  return typeof target === 'string' && target.startsWith('/') && !target.startsWith('//')
+    ? target
+    : '/'
+}
+
+async function handleSubmit() {
+  // 1. Vérifie que les deux mots de passe sont identiques (inscription)
+  if (isRegister.value && password.value !== passwordConfirm.value) {
+    toast.error('Les mots de passe ne correspondent pas.')
     return
   }
 
-  // 2. Check and alert if email is empty
+  // 2. Vérifie que l'email est renseigné
   if (!email.value) {
-    alert('Veuillez entrer une adresse email.')
+    toast.error('Veuillez entrer une adresse email.')
     return
   }
 
-  // 3. Check and alert if password is empty
+  // 3. Vérifie que le mot de passe est renseigné
   if (!password.value) {
-    alert('Veuillez entrer un mot de passe.')
+    toast.error('Veuillez entrer un mot de passe.')
     return
   }
 
-  // TODO: appeler le store d'authentification pour login ou register
-  console.log('Submitting form with:', {
-    email: email.value,
-    password: password.value,
-    passwordConfirm: passwordConfirm.value,
-  })
+  // 4. Appel de l'API via le store (inscription puis connexion, ou connexion seule)
+  isSubmitting.value = true
+  try {
+    if (isRegister.value) {
+      await auth.register(email.value, password.value, passwordConfirm.value)
+      toast.success('Compte créé, bienvenue sur SeenFlix !')
+    } else {
+      await auth.login(email.value, password.value)
+      toast.success('Connexion réussie. Bienvenue !')
+    }
+    await router.push(redirectTarget())
+  } catch (error) {
+    // Message renvoyé par l'API (ou message générique), affiché dans un toast
+    toast.error(errorMessage(error))
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 
@@ -116,7 +144,9 @@ function handleSubmit() {
                   required
                 />
               </label>
-              <button type="submit" class="submit-btn">{{ submitLabel }}</button>
+              <button type="submit" class="submit-btn" :disabled="isSubmitting">
+                {{ submitLabel }}
+              </button>
             </form>
           </div>
         </Transition>

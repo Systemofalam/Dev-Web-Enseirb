@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import FavoriteButton from './FavoriteButton.vue'
 import { posterUrl, type CatalogItem } from '../services/catalog'
 
 defineProps<{
@@ -37,7 +38,7 @@ const typeLabel = { movie: 'Film', tv: 'Série' } as const
 
     <ul v-else ref="track" class="carousel-track">
       <li v-for="item in items" :key="`${item.type}-${item.tmdbId}`" class="carousel-item">
-        <RouterLink :to="`/${item.type}/${item.tmdbId}`" class="card">
+        <article class="card">
           <div class="poster">
             <img
               v-if="posterUrl(item.posterPath)"
@@ -48,13 +49,21 @@ const typeLabel = { movie: 'Film', tv: 'Série' } as const
               loading="lazy"
             />
             <span v-else class="poster-placeholder" aria-hidden="true">{{ item.title }}</span>
+            <!-- Lien sur l'affiche (souris) : le lien du titre reste celui accessible au clavier -->
+            <RouterLink
+              :to="`/${item.type}/${item.tmdbId}`"
+              class="poster-link"
+              tabindex="-1"
+              aria-hidden="true"
+            />
+            <FavoriteButton :item="item" />
           </div>
-          <div class="card-info">
+          <RouterLink :to="`/${item.type}/${item.tmdbId}`" class="card-info">
             <span class="type-badge">{{ typeLabel[item.type] }}</span>
             <span class="card-title">{{ item.title }}</span>
             <span class="card-rating">★ {{ item.rating.toFixed(1) }}</span>
-          </div>
-        </RouterLink>
+          </RouterLink>
+        </article>
       </li>
     </ul>
   </section>
@@ -128,14 +137,13 @@ const typeLabel = { movie: 'Film', tv: 'Série' } as const
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
   border: 1px solid #8884;
   border-radius: 16px;
-  color: inherit;
-  text-decoration: none;
   background: Canvas;
   box-shadow: 0 6px 18px #0001;
   transition:
@@ -144,7 +152,7 @@ const typeLabel = { movie: 'Film', tv: 'Série' } as const
 }
 
 .card:hover,
-.card:focus-visible {
+.card:focus-within {
   transform: translateY(-3px);
   border-color: #4338ca;
 }
@@ -167,6 +175,28 @@ const typeLabel = { movie: 'Film', tv: 'Série' } as const
   display: block;
 }
 
+/* Le lien de l'affiche couvre toute la vignette, sous le bouton favori */
+.poster-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.card-info:hover .card-title,
+.card-info:focus-visible .card-title {
+  color: #4338ca;
+  text-decoration: underline;
+}
+
 .poster-placeholder {
   position: absolute;
   inset: 0;
@@ -177,13 +207,6 @@ const typeLabel = { movie: 'Film', tv: 'Série' } as const
   box-sizing: border-box;
   text-align: center;
   font-weight: 600;
-}
-
-.card-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.75rem;
 }
 
 .type-badge {

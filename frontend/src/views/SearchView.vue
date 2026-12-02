@@ -4,9 +4,13 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import MediaCard from '../components/MediaCard.vue'
 import { discoverAllMoviesByGenre, searchMovies, type CatalogItem } from '../services/catalog'
+import { useAuthStore } from '../stores/auth'
+import { useFavoritesStore } from '../stores/favorites'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
+const favorites = useFavoritesStore()
 
 const query = ref('')
 const submittedQuery = ref('')
@@ -16,6 +20,13 @@ const searchLoading = ref(false)
 const searchError = ref<string | null>(null)
 
 const resultCount = computed(() => results.value.length)
+
+// Tri et filtre par favoris (visibles uniquement si connecté)
+type SortMode = 'default' | 'favorites-first' | 'favorites-last'
+const sortMode = ref<SortMode>('default')
+const favoritesOnly = ref(false)
+
+const isFavorite = (item: CatalogItem) => favorites.isFavorite(item.tmdbId, item.type)
 
 // Filtre de genre venant de la fiche film : /search?genre=878&label=Science-Fiction
 const genreFilter = computed(() => {
@@ -82,7 +93,40 @@ async function handleSearch() {
   }
 }
 
-// TODO (8.7) : ajouter un bouton « Ajouter aux favoris » sur la carte, visible uniquement si connecté
+// Liste affichée : résultats de la recherche ou du genre, filtrés puis triés selon les favoris
+const visibleResults = computed(() => {
+  const base = genreFilter.value ? genreResults.value : results.value
+  if (!auth.isAuthenticated) return base
+
+  const list = favoritesOnly.value ? base.filter(isFavorite) : base
+  if (sortMode.value === 'default') return list
+
+  // Rang 0 = favori, 1 = non favori ; l'ordre du tri est stable (les ex æquo gardent leur ordre)
+  const rank = (item: CatalogItem) => (isFavorite(item) ? 0 : 1)
+  const direction = sortMode.value === 'favorites-first' ? 1 : -1
+  return [...list].sort((a, b) => direction * (rank(a) - rank(b)))
+})
+
+// Message affiché à la place des résultats (chargement, erreur, aucun résultat), sinon null
+const stateMessage = computed<string | null>(() => {
+  if (genreFilter.value) {
+    if (genreLoading.value) return 'Chargement des films…'
+    if (genreError.value) return genreError.value
+    if (genreResults.value.length === 0) return 'Aucun film trouvé pour ce genre.'
+    return null
+  }
+  if (!hasSearched.value) return 'Saisissez un titre ou un genre pour commencer la recherche.'
+  if (searchLoading.value) return 'Recherche en cours…'
+  if (searchError.value) return searchError.value
+  if (resultCount.value === 0) return `Aucun résultat pour « ${submittedQuery.value} ».`
+  return null
+})
+
+const resultLabel = computed(() => {
+  const count = visibleResults.value.length
+  if (genreFilter.value) return `${count} film${count > 1 ? 's' : ''}`
+  return `${count} résultat${count > 1 ? 's' : ''} pour « ${submittedQuery.value} »`
+})
 </script>
 
 <template>
@@ -103,62 +147,48 @@ async function handleSearch() {
       <button type="submit" class="search-btn" :disabled="!query.trim()">Rechercher</button>
     </form>
 
-    <template v-if="genreFilter">
-      <div class="genre-banner">
-        <p>
-          Films du genre <strong>{{ genreFilter.label }}</strong>
-        </p>
-        <RouterLink to="/search" class="clear-link">Effacer le filtre</RouterLink>
-      </div>
+    <div v-if="genreFilter" class="genre-banner">
+      <p>
+        Films du genre <strong>{{ genreFilter.label }}</strong>
+      </p>
+      <RouterLink to="/search" class="clear-link">Effacer le filtre</RouterLink>
+    </div>
 
-      <div v-if="genreLoading" class="state-card">
-        <p>Chargement des films…</p>
-      </div>
-      <div v-else-if="genreError" class="state-card">
-        <p>{{ genreError }}</p>
-      </div>
-      <div v-else-if="genreResults.length === 0" class="state-card">
-        <p>Aucun film trouvé pour ce genre.</p>
-      </div>
-      <template v-else>
-        <p class="result-count">
-          {{ genreResults.length }} film{{ genreResults.length > 1 ? 's' : '' }}
-        </p>
-
-        <ul class="results">
-          <li v-for="item in genreResults" :key="`${item.type}-${item.tmdbId}`">
-            <MediaCard :item="item" />
-          </li>
-        </ul>
-      </template>
-    </template>
+    <div v-if="stateMessage" class="state-card">
+      <p>{{ stateMessage }}</p>
+    </div>
 
     <template v-else>
-      <div v-if="!hasSearched" class="state-card">
-        <p>Saisissez un titre ou un genre pour commencer la recherche.</p>
+      <div v-if="auth.isAuthenticated" class="list-tools">
+        <label class="tool-field">
+          <span>Trier</span>
+          <select v-model="sortMode">
+            <option value="default">Ordre par défaut</option>
+            <option value="favorites-first">Favoris en premier</option>
+            <option value="favorites-last">Favoris en dernier</option>
+          </select>
+        </label>
+
+        <label class="tool-check">
+          <input v-model="favoritesOnly" type="checkbox" />
+          Favoris uniquement
+        </label>
       </div>
 
-      <div v-else-if="searchLoading" class="state-card">
-        <p>Recherche en cours…</p>
-      </div>
-      <div v-else-if="searchError" class="state-card">
-        <p>{{ searchError }}</p>
-      </div>
-      <div v-else-if="resultCount === 0" class="state-card">
-        <p>Aucun résultat pour « {{ submittedQuery }} ».</p>
+      <p class="result-count">{{ resultLabel }}</p>
+
+      <div v-if="visibleResults.length === 0" class="state-card">
+        <p>Aucun favori parmi ces résultats.</p>
+        <button type="button" class="clear-btn" @click="favoritesOnly = false">
+          Afficher tous les résultats
+        </button>
       </div>
 
-      <template v-else>
-        <p class="result-count">
-          {{ resultCount }} résultat{{ resultCount > 1 ? 's' : '' }} pour « {{ submittedQuery }} »
-        </p>
-
-        <ul class="results">
-          <li v-for="item in results" :key="`${item.type}-${item.tmdbId}`">
-            <MediaCard :item="item" />
-          </li>
-        </ul>
-      </template>
+      <ul v-else class="results">
+        <li v-for="item in visibleResults" :key="`${item.type}-${item.tmdbId}`">
+          <MediaCard :item="item" />
+        </li>
+      </ul>
     </template>
   </section>
 </template>
@@ -255,6 +285,63 @@ async function handleSearch() {
 .clear-link {
   color: #4338ca;
   font-weight: 600;
+}
+
+/* Barre de tri et de filtre au-dessus des résultats */
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.tool-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.tool-field select {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #8884;
+  border-radius: 10px;
+  background: Canvas;
+  color: inherit;
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.tool-field select:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px #4338ca;
+}
+
+.tool-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.tool-check input {
+  accent-color: #4338ca;
+}
+
+.clear-btn {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 10px;
+  background: #4338ca;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clear-btn:hover {
+  background: #3730a3;
 }
 
 .state-card {

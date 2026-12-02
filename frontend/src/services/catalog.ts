@@ -5,6 +5,9 @@
 //
 // Les vues ne doivent jamais appeler TMDB directement : la clé API ne doit pas être dans le bundle.
 
+import { ApiError } from './api-errors'
+import { apiRequest } from './http'
+
 export type MediaType = 'movie' | 'tv'
 
 // Modèle interne, identique quel que soit le média (film ou série)
@@ -62,6 +65,10 @@ type TmdbMovieDetail = Omit<TmdbMovieListItem, 'genre_ids'> & {
   genres: Genre[]
 }
 
+type TmdbTvDetail = Omit<TmdbTvListItem, 'genre_ids'> & {
+  genres: Genre[]
+}
+
 type TmdbPage<T> = {
   page: number
   total_pages: number
@@ -87,7 +94,6 @@ export class CatalogError extends Error {
 }
 
 const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true'
-const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/$/, '')
 
 // --- Normalisation : forme TMDB -> modèle interne ---
 
@@ -220,14 +226,14 @@ async function getMockMovie(tmdbId: number): Promise<MovieDetail> {
 }
 
 async function fetchJson<T>(path: string, params: Record<string, string> = {}): Promise<T> {
-  const query = new URLSearchParams(params).toString()
-  const url = `${API_URL}${path}${query ? `?${query}` : ''}`
-
-  const response = await fetch(url)
-  if (!response.ok) {
-    throw new CatalogError(`Requête échouée : ${response.status}`, response.status)
+  try {
+    return await apiRequest<T>(path, { query: params })
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw new CatalogError(`Requête échouée : ${error.status}`, error.status)
+    }
+    throw error
   }
-  return (await response.json()) as T
 }
 
 // --- API publique du catalogue ---
@@ -235,6 +241,26 @@ async function fetchJson<T>(path: string, params: Record<string, string> = {}): 
 export async function getMovie(tmdbId: number): Promise<MovieDetail> {
   if (USE_MOCKS) return getMockMovie(tmdbId)
   return toMovieDetail(await fetchJson<TmdbMovieDetail>(`/movies/movie/${tmdbId}`))
+}
+
+function tvDetailToItem(raw: TmdbTvDetail): CatalogItem {
+  return tvToItem({ ...raw, genre_ids: raw.genres.map((g) => g.id) })
+}
+
+async function getMockTv(tmdbId: number): Promise<CatalogItem> {
+  const list = await loadMock<(TmdbMovieListItem | TmdbTvListItem)[]>(
+    () => import('../mocks/movies.json'),
+  )
+  const raw = list.find((item): item is TmdbTvListItem => 'name' in item && item.id === tmdbId)
+  if (!raw) throw new CatalogError('Série introuvable (mock)', 404)
+  return tvToItem(raw)
+}
+
+// Élément du catalogue (film ou série) à partir de son identifiant TMDB : utilisé par les favoris
+export async function getCatalogItem(type: MediaType, tmdbId: number): Promise<CatalogItem> {
+  if (type === 'movie') return getMovie(tmdbId)
+  if (USE_MOCKS) return getMockTv(tmdbId)
+  return tvDetailToItem(await fetchJson<TmdbTvDetail>(`/movies/tv/${tmdbId}`))
 }
 
 export async function discoverMovies(page = 1): Promise<CatalogPage> {
