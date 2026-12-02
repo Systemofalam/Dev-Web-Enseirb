@@ -24,16 +24,18 @@ meRouter.post('/favorites', async(req, res) => {
         return res.status(401).json({error: 'Authentification requise'});
     }
 
-    const { tmdbId, type, rating = 0, comment = '' } = req.body ?? {};
+    const { tmdbId, type, rating = 0, comment = '', title, poster = null } = req.body ?? {};
     if (!Number.isInteger(tmdbId) || tmdbId <= 0 ||
         !['movie', 'tv'].includes(type) ||
         !Number.isInteger(rating) || rating < 0 || rating > 5 ||
-        typeof comment !== 'string') {
-        return res.status(400).json({error: 'tmdbId, type, rating ou comment invalide'});
+        typeof comment !== 'string' ||
+        typeof title !== 'string' || !title.trim() ||
+        (poster !== null && typeof poster !== 'string')) {
+        return res.status(400).json({error: 'tmdbId, type, title, rating, comment ou poster invalide'});
     }
 
     try {
-        const favorite = await createFavorite(userId, tmdbId, type, rating, comment);
+        const favorite = await createFavorite(userId, tmdbId, type, rating, comment, title.trim(), poster);
         return res.status(201).json(favorite);
     } catch (err) {
         // P2002 indique que la contrainte unique userId/tmdbId/type a détecté un doublon.
