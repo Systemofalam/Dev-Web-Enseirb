@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
+import { useAuthStore } from '@/stores/auth'
 
 
 const router = createRouter({
@@ -24,8 +25,17 @@ const router = createRouter({
       path: '/favorites',
       name: 'favorites',
       component: () => import('../views/FavoritesView.vue'),
+      meta: { requiresAuth: true }, // c'est une page protégée 
     },
   ],
+})
+
+// vérifie la balise meta 
+router.beforeEach((to) => {
+  const auth = useAuthStore()
+  if (to.meta.requiresAuth && !auth.isLoggedIn) {
+    return { name: 'auth', query: { redirect: to.fullPath } }
+  }
 })
 
 export default router
