@@ -59,6 +59,8 @@ model Watched {
 
   user User @relation(fields: [userId], references: [id])
   contract Contract @relation(fields: [contractId], references: [id])
+
+  @@unique([userId, contractId])
 }
 
 model Rating {
@@ -71,6 +73,8 @@ model Rating {
 
   user User @relation(fields: [userId], references: [id])
   contract Contract @relation(fields: [contractId], references: [id])
+
+  @@unique([userId, contractId])
 }
 
 model Contract {
