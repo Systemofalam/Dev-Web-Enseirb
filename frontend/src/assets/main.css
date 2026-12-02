@@ -1,0 +1,143 @@
+/* ==========================================================
+   SeenFlix — styles globaux (chargés une fois dans main.js)
+   Les styles propres à une page restent dans son <style scoped>.
+   ========================================================== */
+
+/* Police des titres : Bebas Neue (lettres capitales étroites, style affiche de cinéma).
+   Chargée depuis Google Fonts. Doit être la toute première ligne du fichier. */
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap');
+
+/* ---------- 1. Variables ----------
+   Chaque couleur / police est définie UNE fois ici.
+   Partout ailleurs on écrit var(--nom) : changer une valeur ici change toute l'app. */
+:root {
+  /* Couleurs (contrastes vérifiés sur --bg) */
+  --bg: #2a0608;            /* fond de toutes les pages : bordeaux très sombre */
+  --surface: #3d0c0f;       /* cartes, formulaires : un cran plus clair */
+  --text: #f5eeee;          /* texte principal (16:1) */
+  --text-muted: #c9aeb0;    /* infos secondaires : année, type (9:1) */
+  --accent: #e50914;        /* rouge vif : fond des boutons (texte blanc dessus 4,8:1) */
+  --accent-hover: #b20710;  /* bouton survolé */
+  --accent-text: #ff4d57;   /* rouge lisible EN TEXTE : liens, logo (5,7:1) */
+  --error: #ff8a8a;         /* messages d'erreur (8:1) */
+  --disabled: #4a3b3c;      /* fond des boutons désactivés, texte --text-muted dessus (5,1:1) */
+
+  /* Polices */
+  --font-title: 'Bebas Neue', Impact, sans-serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Arrondi commun à tous les éléments */
+  --radius: 6px;
+}
+
+/* ---------- 2. Base ---------- */
+
+/* width/height incluent padding et bordure : les tailles sont plus prévisibles */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;                      /* le navigateur ajoute 8px par défaut */
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);  /* police système : aucun téléchargement, très lisible */
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* ---------- 3. Typographie ---------- */
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-title);
+  font-weight: 400;          /* Bebas Neue n'existe qu'en une graisse, déjà très épaisse */
+  letter-spacing: 0.04em;    /* lettres un peu espacées : plus lisible en capitales */
+  line-height: 1.1;
+  margin: 0 0 0.5em;
+}
+
+h1 { font-size: 3rem; }
+h2 { font-size: 2rem; }
+h3 { font-size: 1.5rem; }
+
+a {
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- 4. Éléments de formulaire ---------- */
+
+/* Par défaut, boutons et champs n'héritent pas de la police de la page */
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  background: var(--accent);
+  color: #fff;
+  border: 1px solid var(--accent);
+  padding: 0.6em 1.2em;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+
+
+}
+
+button:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+input,
+textarea {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--bg);
+  padding: 0.6em 0.8em;
+  transition: box-shadow 0.2s;
+
+}
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;                                     /* retire le cadre blanc global… */
+  box-shadow: inset 0 -2px 0 var(--accent-text);     /* …et le remplace par un trait rouge en bas */
+}
+
+input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Contour visible quand on navigue au clavier (Tab) : indispensable à l'accessibilité */
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* ---------- 5. Messages d'erreur ----------
+   Rouge sur fond rouge se voit mal : on ajoute une bordure et une icône
+   pour que l'erreur se reconnaisse à sa forme, pas seulement à sa couleur. */
+.error {
+  color: var(--error);
+  border-left: 3px solid var(--error);
+  padding-left: 0.75em;
+}
+
+.error::before {
+  content: '⚠ ';
+}
