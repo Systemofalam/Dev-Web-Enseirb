@@ -1,9 +1,8 @@
 import { requireAuth } from "@middlewares/auth.middleware";
+import { validateRequest } from "@middlewares/validate-request.middleware";
 import { loginSchema, refreshTokenSchema, signupSchema } from "@schemas/auth.schema";
 import { login, logout, refreshToken, register } from "@services/auth.service";
 import { Router } from "express";
-import { validateRequest } from "@middlewares/validate-request.middleware";
-
 
 export const authRouter: Router = Router();
 
