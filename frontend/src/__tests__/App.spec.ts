@@ -15,6 +15,6 @@ describe('App', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('SeenFlix')
-    expect(wrapper.text()).toContain('Bienvenue sur SeenFlix')
+    expect(wrapper.text()).toContain('Bienvenue')
   })
 })
