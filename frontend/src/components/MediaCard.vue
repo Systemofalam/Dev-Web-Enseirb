@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import FavoriteButton from './FavoriteButton.vue'
 import { genresOf, posterUrl, type CatalogItem } from '../services/catalog'
 
 const props = defineProps<{ item: CatalogItem }>()
@@ -22,6 +23,7 @@ const genres = computed(() => genresOf(props.item))
         loading="lazy"
       />
       <span v-else class="poster-placeholder" aria-hidden="true">{{ item.title }}</span>
+      <FavoriteButton :item="item" />
     </div>
 
     <footer class="card-footer">
