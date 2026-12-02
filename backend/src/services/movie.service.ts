@@ -1,4 +1,5 @@
 import { BadGatewayError, InternalServerError } from "../errors/index.ts";
+import { logger } from "../logger.ts";
 import type { MovieType } from "../models/index.ts";
 
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
@@ -85,11 +86,11 @@ export async function searchMovies(query: string): Promise<unknown> {
   const cached = getCache(key);
 
   if (cached !== undefined) {
-    console.log(JSON.stringify({ event: "TMDB_CACHE", result: "HIT", key }));
+    logger.info({ event: "TMDB_CACHE", result: "HIT", key });
     return cached;
   }
 
-  console.log(JSON.stringify({ event: "TMDB_CACHE", result: "MISS", key }));
+  logger.info({ event: "TMDB_CACHE", result: "MISS", key });
   const result = await tmdbRequest("/search/multi", {
     query: query.trim(),
     include_adult: "false",
@@ -104,11 +105,11 @@ export async function getMovieDetails(type: MovieType, id: number): Promise<unkn
   const cached = getCache(key);
 
   if (cached !== undefined) {
-    console.log(JSON.stringify({ event: "TMDB_CACHE", result: "HIT", key }));
+    logger.info({ event: "TMDB_CACHE", result: "HIT", key });
     return cached;
   }
 
-  console.log(JSON.stringify({ event: "TMDB_CACHE", result: "MISS", key }));
+  logger.info({ event: "TMDB_CACHE", result: "MISS", key });
   const result = await tmdbRequest(`/${type}/${id}`);
 
   setCache(key, result);

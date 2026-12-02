@@ -1,43 +1,26 @@
-import { ValidationError } from "@errors/index";
-import { requireAuth } from "@middlewares/auth.middleware";
-import { getMovieDetails, searchMovies } from "@services/movie.service";
-import { Router, type Request, type Response } from "express";
+import { Router } from "express";
+
+import { validateRequest } from "../middlewares/validate-request.middleware.ts";
+import { movieDetailsParamsSchema, searchMoviesQuerySchema } from "../schemas/movie.schema.ts";
+import { getMovieDetails, searchMovies } from "../services/movie.service.ts";
 
 export const moviesRouter = Router();
 
-moviesRouter.use(requireAuth);
-
-moviesRouter.get("/search", async (req, res, next) => {
-  try {
-    const rawQuery = req.query.q;
-
-    if (typeof rawQuery !== "string" || !rawQuery.trim()) {
-      throw new ValidationError("Query parameter 'q' is required");
-    }
-
-    const result = await searchMovies(rawQuery);
+moviesRouter.get(
+  "/search",
+  validateRequest("query", searchMoviesQuerySchema),
+  async (_req, res) => {
+    const result = await searchMovies(res.locals.validated.q);
     res.json(result);
-  } catch (error) {
-    next(error);
-  }
-});
+  },
+);
 
-moviesRouter.get("/:type/:id", async (req: Request, res: Response, next) => {
-  try {
-    const { type, id: rawId } = req.params;
-
-    if (type !== "movie" && type !== "tv") {
-      throw new ValidationError("Parameter 'type' must be 'movie' or 'tv'");
-    }
-
-    const id = Number(rawId);
-    if (!Number.isInteger(id) || id <= 0) {
-      throw new ValidationError("Parameter 'id' must be a positive integer");
-    }
-
+moviesRouter.get(
+  "/:type/:id",
+  validateRequest("params", movieDetailsParamsSchema),
+  async (_req, res) => {
+    const { type, id } = res.locals.validated;
     const result = await getMovieDetails(type, id);
     res.json(result);
-  } catch (error) {
-    next(error);
-  }
-});
+  },
+);
