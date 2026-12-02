@@ -39,7 +39,7 @@ jobs:
           npm ci
           PORT=3999 node index.js > api.log 2>&1 &
           for i in $(seq 1 20); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3999/movies/search || true)
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3999/media/search || true)
             if [ "$code" = "400" ]; then echo "API OK"; exit 0; fi
             sleep 0.5
           done

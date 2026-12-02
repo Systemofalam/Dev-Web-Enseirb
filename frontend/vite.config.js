@@ -18,7 +18,7 @@ export default defineConfig({
     },
   },
   // En dev, /api/* est redirigé vers le backend local (même comportement que Nginx en prod).
-  // Côté front, appelez toujours l'API en relatif : fetch('/api/movies/search?q=...')
+  // Côté front, appelez toujours l'API en relatif : fetch('/api/media/search?q=...')
   server: {
     proxy: {
       '/api': {

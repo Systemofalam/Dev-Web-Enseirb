@@ -76,12 +76,12 @@ Pour arrêter le serveur : `Ctrl + C`.
 | POST    | `/auth/register`  | JSON `{ "email": "...", "password": "..." }` |
 | POST    | `/auth/login`     | JSON `{ "email": "...", "password": "..." }` |
 | POST    | `/auth/refresh`   | aucun                                  |
-| GET     | `/movies/search`  | `?q=<titre du film>`                   |
+| GET     | `/media/search`  | `?q=<titre du film>`                   |
 
 Exemples avec `curl` :
 
 ```bash
-curl "http://localhost:3000/movies/search?q=inception"
+curl "http://localhost:3000/media/search?q=inception"
 
 curl -X POST http://localhost:3000/auth/login -H "Content-Type: application/json" -d "{\"email\":\"test@test.fr\",\"password\":\"1234\"}"
 ```
