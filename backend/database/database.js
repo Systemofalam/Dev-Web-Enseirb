@@ -1,14 +1,18 @@
-import 'dotenv/config'
+import path from 'node:path'
+import dotenv from 'dotenv'
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
 import { PrismaClient } from './generated/prisma/client.ts'
 import bcrypt from 'bcrypt'
+
+dotenv.config({ path: path.join(import.meta.dirname, '.env') })
 
 //region Client BDD
 
 // PATH vers la base de données SQLite
 const databaseUrl = process.env.DATABASE_URL
 // Initialisation de l'adaptateur SQLite pour Prisma avec l'URL de la base de données
-const adapter = new PrismaBetterSqlite3({ url: databaseUrl.replace('file:', '') })
+const dbPath = path.resolve(import.meta.dirname, databaseUrl.replace('file:', ''))
+const adapter = new PrismaBetterSqlite3({ url: dbPath })
 // Client Prisma pour interagir avec la base de données
 const prisma = new PrismaClient({ adapter })
 
@@ -49,7 +53,7 @@ export async function login(email, password) {
     if(!user)
         return {
             success: false,
-            msg: 'Cette adresse email ne correspond à aucun compte',
+            msg: 'email ou mot de passe incorrect',
         };
 
     const isMatch = await comparePassword(password, user.passwordHash);
@@ -57,13 +61,14 @@ export async function login(email, password) {
     if (!isMatch) {
         return {
             success: false,
-            msg: 'Mot de passe incorrect',
+            msg: 'email ou mot de passe incorrect',
         }
     }
 
     return {
         success: true,
         msg: 'Connexion réussie',
+        userId: user.id,
     }
 }
 
@@ -127,7 +132,7 @@ export async function deleteFavoriteById(userId, favoriteId) {
 /**
  * Hash un mot de passe avec bcrypt
  * @param password
- * @returns {Promise<void|*>} le hash du mot de passe
+ * @returns {Promise<string>} le hash du mot de passe
  */
 async function hashPassword(password) {
     return bcrypt.hash(password, 10); // le salt est généré automatiquement et stocké dans le hash
@@ -137,7 +142,7 @@ async function hashPassword(password) {
  * Compare un mot de passe avec son hash
  * @param password
  * @param passwordHash
- * @returns {Promise<void|*>} true si le mot de passe correspond au hash, false sinon
+ * @returns {Promise<boolean>} true si le mot de passe correspond au hash, false sinon
  */
 async function comparePassword(password, passwordHash) {
     return bcrypt.compare(password, passwordHash);
