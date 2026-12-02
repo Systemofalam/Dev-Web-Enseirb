@@ -21,7 +21,7 @@ const typeLabel: Record<'movie' | 'tv', string> = {
 // TODO (8.7 / 9.8) : charger, trier et filtrer les favoris depuis le store
 // TODO (8.7) : supprimer un favori (DELETE /me/favorites/:id)
 function removeFavorite(_id: string) {
-  favorites.value = favorites.value.filter(fav => fav.id !== _id)
+  favorites.value = favorites.value.filter((fav) => fav.id !== _id)
 }
 </script>
 

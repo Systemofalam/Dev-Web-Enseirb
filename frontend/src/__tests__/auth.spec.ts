@@ -17,7 +17,11 @@ describe('auth store', () => {
 
   it('stores the session and persists it in localStorage', () => {
     const auth = useAuthStore()
-    auth.setSession({ accessToken: 'access', refreshToken: 'refresh', user: { email: 'alice@example.org' } })
+    auth.setSession({
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      user: { email: 'alice@example.org' },
+    })
 
     expect(auth.isAuthenticated).toBe(true)
     expect(localStorage.getItem('seenflix.accessToken')).toBe('access')
@@ -32,7 +36,11 @@ describe('auth store', () => {
 
   it('clears the session on logout', () => {
     const auth = useAuthStore()
-    auth.setSession({ accessToken: 'access', refreshToken: 'refresh', user: { email: 'alice@example.org' } })
+    auth.setSession({
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      user: { email: 'alice@example.org' },
+    })
 
     auth.logout()
 

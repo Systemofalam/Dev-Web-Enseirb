@@ -4,11 +4,7 @@
     {
       "adult": false,
       "backdrop_path": "/oRsu3HqtGOQlPZIIT0XLYGf0Z60.jpg",
-      "genre_ids": [
-        878,
-        28,
-        12
-      ],
+      "genre_ids": [878, 28, 12],
       "id": 1300968,
       "title": "Hunger Games : Lever de soleil sur la moisson",
       "original_language": "en",
@@ -25,11 +21,7 @@
     {
       "adult": false,
       "backdrop_path": "/s4v0UX1anfXm0UvloLsTTJ4v222.jpg",
-      "genre_ids": [
-        878,
-        28,
-        12
-      ],
+      "genre_ids": [878, 28, 12],
       "id": 1003596,
       "title": "Avengers : Doomsday",
       "original_language": "en",
@@ -46,11 +38,7 @@
     {
       "adult": false,
       "backdrop_path": "/r08LxMJCbf1SiJIWeyH9aJmdqwC.jpg",
-      "genre_ids": [
-        878,
-        28,
-        12
-      ],
+      "genre_ids": [878, 28, 12],
       "id": 969681,
       "title": "Spider-Man : Brand New Day",
       "original_language": "en",
@@ -67,11 +55,7 @@
     {
       "adult": false,
       "backdrop_path": "/c7btGYblBnfAaw713WvFM0Kimc7.jpg",
-      "genre_ids": [
-        12,
-        28,
-        14
-      ],
+      "genre_ids": [12, 28, 14],
       "id": 1368337,
       "title": "L'Odyssée",
       "original_language": "en",
@@ -88,10 +72,7 @@
     {
       "adult": false,
       "backdrop_path": "/4ZQoQ5OeTHI2gsKMwRhb6UStG6y.jpg",
-      "genre_ids": [
-        28,
-        14
-      ],
+      "genre_ids": [28, 14],
       "id": 1153576,
       "title": "Street Fighter",
       "original_language": "en",
@@ -108,11 +89,7 @@
     {
       "adult": false,
       "backdrop_path": "/cKvDv2LpwVEqbdXWoQl4XgGN6le.jpg",
-      "genre_ids": [
-        28,
-        878,
-        12
-      ],
+      "genre_ids": [28, 878, 12],
       "id": 1726,
       "title": "Iron Man",
       "original_language": "en",
@@ -129,12 +106,7 @@
     {
       "adult": false,
       "backdrop_path": "/seAIZLEq2Il2psjMUREDbSdRmbu.jpg",
-      "genre_ids": [
-        18,
-        28,
-        14,
-        878
-      ],
+      "genre_ids": [18, 28, 14, 878],
       "id": 801688,
       "title": "Kalki 2898 AD",
       "original_language": "te",
@@ -151,10 +123,7 @@
     {
       "adult": false,
       "backdrop_path": "/mX6cdV5VOddthRJGmpengU9Wsjo.jpg",
-      "genre_ids": [
-        27,
-        14
-      ],
+      "genre_ids": [27, 14],
       "id": 1741617,
       "title": "Hansel & Gretel's Halloween",
       "original_language": "en",
@@ -171,10 +140,7 @@
     {
       "adult": false,
       "backdrop_path": "/yE766yhgg98tKwTKd8CyNvAtmn6.jpg",
-      "genre_ids": [
-        12,
-        53
-      ],
+      "genre_ids": [12, 53],
       "id": 1263337,
       "title": "Heart of the Beast",
       "original_language": "en",
@@ -191,9 +157,7 @@
     {
       "adult": false,
       "backdrop_path": "/uCA9Uz9Iq7PxCc21S5cRrjyEn2x.jpg",
-      "genre_ids": [
-        53
-      ],
+      "genre_ids": [53],
       "id": 1255833,
       "title": "Englouti",
       "original_language": "en",
@@ -210,9 +174,7 @@
     {
       "adult": false,
       "backdrop_path": "/fnIcdPVaO4JAzfLhv8OVEqFK6a7.jpg",
-      "genre_ids": [
-        99
-      ],
+      "genre_ids": [99],
       "id": 1765072,
       "title": "You Can See Everything",
       "original_language": "en",
@@ -229,11 +191,7 @@
     {
       "adult": false,
       "backdrop_path": "/vqNSvCFknXObgqn7nOFrJVEeGht.jpg",
-      "genre_ids": [
-        27,
-        878,
-        12
-      ],
+      "genre_ids": [27, 878, 12],
       "id": 1423191,
       "title": "Resident Evil",
       "original_language": "en",
@@ -250,11 +208,7 @@
     {
       "adult": false,
       "backdrop_path": "/f1TVhqJJdxMvUsUDuKHS0ekgYkk.jpg",
-      "genre_ids": [
-        27,
-        53,
-        878
-      ],
+      "genre_ids": [27, 53, 878],
       "id": 1400940,
       "title": "Clayface",
       "original_language": "en",
@@ -271,11 +225,7 @@
     {
       "adult": false,
       "backdrop_path": "/qqHFLg90IUSoTmSMpKOOW5RyqN3.jpg",
-      "genre_ids": [
-        878,
-        9648,
-        28
-      ],
+      "genre_ids": [878, 9648, 28],
       "id": 1058424,
       "title": "Hope",
       "original_language": "ko",
@@ -292,10 +242,7 @@
     {
       "adult": false,
       "backdrop_path": "/nfcXn5yvBejpbljQIBrTlOMQZoC.jpg",
-      "genre_ids": [
-        10752,
-        18
-      ],
+      "genre_ids": [10752, 18],
       "id": 1458300,
       "title": "The Mosquito Bowl",
       "original_language": "en",
@@ -312,13 +259,7 @@
     {
       "adult": false,
       "backdrop_path": "/g1bEboMx1a8JCg1jXeDCh24RtgW.jpg",
-      "genre_ids": [
-        16,
-        10751,
-        35,
-        12,
-        14
-      ],
+      "genre_ids": [16, 10751, 35, 12, 14],
       "id": 1595124,
       "title": "Sœurs de sort",
       "original_language": "en",
@@ -335,13 +276,7 @@
     {
       "adult": false,
       "backdrop_path": "/wdjW11Tp4w9EfDBxbjyBJvDVHDA.jpg",
-      "genre_ids": [
-        16,
-        12,
-        14,
-        10751,
-        35
-      ],
+      "genre_ids": [16, 12, 14, 10751, 35],
       "id": 1538497,
       "title": "Billie, à la croisée des mondes",
       "original_language": "en",
@@ -358,9 +293,7 @@
     {
       "adult": false,
       "backdrop_path": "/vOByLZRhCIIItlSlCT7bYbI9MYL.jpg",
-      "genre_ids": [
-        18
-      ],
+      "genre_ids": [18],
       "id": 1280115,
       "title": "Warrior Kid",
       "original_language": "en",
@@ -377,9 +310,7 @@
     {
       "adult": false,
       "backdrop_path": "/smZ8BT4Vzw4iCEppTLCnN8jNYtn.jpg",
-      "genre_ids": [
-        27
-      ],
+      "genre_ids": [27],
       "id": 1400837,
       "title": "Malfaisante",
       "original_language": "en",
@@ -396,9 +327,7 @@
     {
       "adult": false,
       "backdrop_path": "/7bsFkCxWM2Dx3vv7ollsGDLdlWn.jpg",
-      "genre_ids": [
-        18
-      ],
+      "genre_ids": [18],
       "id": 1480665,
       "title": "Quasimodo, l'âme de Paris",
       "original_language": "fr",

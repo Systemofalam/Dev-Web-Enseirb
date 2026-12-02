@@ -31,7 +31,7 @@ const isFullBleed = computed(() => route.meta.fullBleed === true)
 .app-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100vh; 
+  min-height: 100vh;
 }
 
 /* Pages pleine largeur : exactement la hauteur de l'écran, sans scroll de page */
@@ -71,7 +71,10 @@ const isFullBleed = computed(() => route.meta.fullBleed === true)
   text-decoration: none;
   font-weight: 500;
   opacity: 0.75;
-  transition: background-color 0.15s ease, opacity 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    opacity 0.15s ease,
+    color 0.15s ease;
 }
 
 .site-nav a:hover {
@@ -89,7 +92,6 @@ const isFullBleed = computed(() => route.meta.fullBleed === true)
   font-weight: 700;
   background-color: #8883;
 }
-
 
 .page {
   width: 100%;

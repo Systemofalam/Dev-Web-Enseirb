@@ -255,10 +255,7 @@ export async function discoverMoviesByGenre(genreId: number, page = 1): Promise<
   if (USE_MOCKS) {
     const movies = await loadMockMovies()
     const results = movies.filter((item) => item.genre_ids?.includes(genreId))
-    return toPage(
-      { page: 1, total_pages: 1, total_results: results.length, results },
-      movieToItem,
-    )
+    return toPage({ page: 1, total_pages: 1, total_results: results.length, results }, movieToItem)
   }
   const raw = await fetchJson<TmdbPage<TmdbMovieListItem>>('/discover/movie', {
     page: String(page),
@@ -302,7 +299,11 @@ export async function discoverTv(page = 1): Promise<CatalogPage> {
 
 // Minuscules et sans accents, pour que « comedie » trouve « Comédie »
 function normalizeText(text: string): string {
-  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim()
 }
 
 // Genres de films dont le nom contient le texte saisi (ex. « scie » -> Science-Fiction)

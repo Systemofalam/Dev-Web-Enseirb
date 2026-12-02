@@ -30,7 +30,7 @@ const info = computed(() =>
   isRegister.value
     ? {
         title: 'SeenFlix',
-        text: "Suivez les films et séries que vous avez vus, gérez vos favoris et explorez le catalogue en un seul endroit.",
+        text: 'Suivez les films et séries que vous avez vus, gérez vos favoris et explorez le catalogue en un seul endroit.',
         to: '/login',
         label: 'Déjà un compte ? Se connecter',
       }
@@ -63,9 +63,12 @@ function handleSubmit() {
   }
 
   // TODO: appeler le store d'authentification pour login ou register
-  console.log('Submitting form with:', { email: email.value, password: password.value, passwordConfirm: passwordConfirm.value })
+  console.log('Submitting form with:', {
+    email: email.value,
+    password: password.value,
+    passwordConfirm: passwordConfirm.value,
+  })
 }
-
 </script>
 
 <template>
@@ -73,7 +76,13 @@ function handleSubmit() {
     <!-- Fond : mosaïque d'affiches qui glisse du coin supérieur gauche vers le coin inférieur droit -->
     <div class="auth-backdrop" aria-hidden="true">
       <div class="poster-mosaic">
-        <img v-for="(src, index) in posters" :key="index" :src="src ?? undefined" alt="" loading="lazy" />
+        <img
+          v-for="(src, index) in posters"
+          :key="index"
+          :src="src ?? undefined"
+          alt=""
+          loading="lazy"
+        />
       </div>
     </div>
 
@@ -106,7 +115,7 @@ function handleSubmit() {
                   :autocomplete="isRegister ? 'new-password' : 'current-password'"
                   required
                 />
-              </label>  
+              </label>
               <button type="submit" class="submit-btn">{{ submitLabel }}</button>
             </form>
           </div>
