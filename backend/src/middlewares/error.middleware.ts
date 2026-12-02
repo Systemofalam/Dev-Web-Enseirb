@@ -2,6 +2,7 @@ import type { ErrorRequestHandler, RequestHandler } from "express";
 import { ZodError } from "zod";
 
 import { AppError, NotFoundError } from "../errors/index.ts";
+import { logger } from "../logger.ts";
 
 interface ErrorBody {
   error: { message: string; code: string };
@@ -36,13 +37,13 @@ export const notFoundHandler: RequestHandler = (req, _res, next) => {
   next(new NotFoundError(`Route ${req.method} ${req.originalUrl} not found`, "ROUTE_NOT_FOUND"));
 };
 
-export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
+export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   if (res.headersSent) return next(err);
 
   const appError = toAppError(err);
 
   if (appError.status >= 500) {
-    console.error(err);
+    logger.error({ err, method: req.method, path: req.path }, "Request failed");
   }
 
   const body: ErrorBody = { error: { message: appError.message, code: appError.code } };

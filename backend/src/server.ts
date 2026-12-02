@@ -1,8 +1,9 @@
 import { createApp } from "./app.ts";
 import { config } from "./config/index.ts";
+import { logger } from "./logger.ts";
 
 const app = createApp({ corsOrigins: config.CORS_ORIGIN });
 
 app.listen(config.PORT, () => {
-  console.log(`SeenFlix API listening on http://localhost:${config.PORT} (${config.NODE_ENV})`);
+  logger.info({ port: config.PORT, environment: config.NODE_ENV }, "SeenFlix API listening");
 });
