@@ -35,9 +35,11 @@
     "@types/bun": "latest",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/ms": "^2.1.0",
     "@types/node": "^26.6.6",
     "oxfmt": "^0.78.0",
+    "oxlint": "^1.96.0",
     "prisma": "^7.10.1"
   },
   "peerDependencies": {
