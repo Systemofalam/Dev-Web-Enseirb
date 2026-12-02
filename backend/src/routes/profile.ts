@@ -1,12 +1,12 @@
 import { Router } from "express";
 
-import { postFavoriteSchema } from "../schemas/profile.schema.ts";
+import { postFavoriteSchema } from "@schemas/profile.schema";
 import {
   addMovieToFavorite,
   getFavoriteMovies,
   removeMovieFromFavorite,
-} from "../services/favorites.service.ts";
-import { requireAuth } from "../middlewares/auth.middleware.ts";
+} from "@services/favorites.service";
+import { requireAuth } from "@middlewares/auth.middleware";
 
 export const profileRouter: Router = Router();
 
