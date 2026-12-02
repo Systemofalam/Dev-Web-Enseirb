@@ -3,7 +3,7 @@ import express, { type Express } from "express";
 import morgan from "morgan";
 
 import { logger } from "./logger.ts";
-import { caseConverter } from "./middlewares/caseConverter.middleware.ts";
+import { caseConverter } from "./middlewares/case-converter.middleware.ts";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.ts";
 import { router } from "./routes/index.ts";
 
