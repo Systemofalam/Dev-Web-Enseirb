@@ -17,7 +17,7 @@ async function search() {
   error.value = ''
   try {
     const params = new URLSearchParams({ q })
-    const res = await fetch(`/api/movies/search?${params}`)
+    const res = await fetch(`/api/media/search?${params}`)
     const data = await res.json().catch(() => null)
 
     if (!res.ok) {
