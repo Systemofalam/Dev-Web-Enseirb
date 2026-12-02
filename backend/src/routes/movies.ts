@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { validateRequest } from "../middlewares/validateRequest.middleware.ts";
+import { validateRequest } from "../middlewares/validate-request.middleware.ts";
 import { movieDetailsParamsSchema, searchMoviesQuerySchema } from "../schemas/movie.schema.ts";
 import { getMovieDetails, searchMovies } from "../services/movie.service.ts";
 
