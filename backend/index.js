@@ -1,5 +1,4 @@
 import express from 'express';
-import faker from 'faker';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import meRouter from './favorite.js';
@@ -17,15 +16,13 @@ app.use(express.json());
 const PORT = process.env.PORT ?? 3000;
 // Sécurité
 app.use(cors());
-// Configuration Faker
-faker.locale = 'fr';
 // cache en RAM
 const cache = new Map();
 const TTL = 10 * 60 * 1000; // 10m * 60s * 1000ms
-// création de la route /auth et /media
+// création des routes
 app.use('/auth', authRouter);
-app.use('/movies', moviesRouter);
-app.use('/me', meRouter);
+app.use('/media', mediaRouter);
+app.use('/me', authenticate, meRouter);
 
 // middleware pour s'authentifier
 function authenticate(req, res, next) {
@@ -36,7 +33,7 @@ function authenticate(req, res, next) {
     }
     try {
         const payload = jwt.verify(token, process.env.JWT_SECRET);
-        req.userId = payload.userId; // disponible dans la route
+        req.user = {id: payload.userId}; // disponible dans la route
         next();
     } catch {
         return res.status(401).json({ error: 'token invalide ou expiré' });
