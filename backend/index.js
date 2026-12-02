@@ -62,13 +62,15 @@ moviesRouter.get('/search', async (req, res) => {
             return res.json(hit.data);
         }
         const params = new URLSearchParams({ query: q.trim(), language: 'fr-FR' });
-        const TMDBres = await fetch(`https://api.themoviedb.org/3/search/movie?${params}`, {
+        const TMDBres = await fetch(`https://api.themoviedb.org/3/search/multi?${params}`, {
             headers: {Authorization: `Bearer ${process.env.API_READ_ACCESS_TOKEN}`}
         });
 
         if (!TMDBres.ok) return res.status(502).json({error: `TMDB a répondu ${TMDBres.status}`});
         const data = await TMDBres.json();
-        const movies = data.results.map(toMovie);
+        const movies = data.results
+            .filter((m) => m.media_type === 'movie' || m.media_type === 'tv')
+            .map(toMedia);
         if (cache.size >= 500) cache.delete(cache.keys().next().value); // supprime la plus ancienne
         cache.delete(key);
         cache.set(key, {data: movies, time: Date.now()});
@@ -81,11 +83,12 @@ moviesRouter.get('/search', async (req, res) => {
 });
 
 const IMG_BASE = 'https://image.tmdb.org/t/p/w500';
-const toMovie = (m) => ({
+const toMedia = (m) => ({
     id: m.id,
-    title: m.title,
+    type: m.media_type,                              // 'movie' | 'tv'
+    title: m.title ?? m.name,                        // film → title, série → name
     overview: m.overview,
-    releaseDate: m.release_date,
+    releaseDate: m.release_date ?? m.first_air_date,
     rating: m.vote_average,
     poster: m.poster_path ? IMG_BASE + m.poster_path : null,
 });
