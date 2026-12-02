@@ -5,6 +5,7 @@ import meRouter from './favorite.js';
 import jwt from 'jsonwebtoken';
 import crypto from 'node:crypto';
 import { createUser, login, saveRefreshToken, getRefreshToken } from './database/database.js';
+import path from 'node:path';
 
 // config des variables d'environnement
 dotenv.config({ path: '../.env'});

@@ -17,6 +17,7 @@ npx --no-install prisma generate
 
 cd "$APP_DIR/backend"
 npm ci --include=dev --no-audit --no-fund
+npm run docs:build
 
 cd "$APP_DIR/frontend"
 npm ci --include=dev --no-audit --no-fund
