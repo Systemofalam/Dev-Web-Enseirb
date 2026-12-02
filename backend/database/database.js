@@ -73,6 +73,30 @@ export async function login(email, password) {
 }
 
 /**
+ * Enregistre le refresh token courant d'un utilisateur (écrase l'ancien).
+ * Passer null pour le supprimer (ex : logout).
+ * @param userId
+ * @param refreshToken
+ * @returns {Promise<*>}
+ */
+export async function saveRefreshToken(userId, refreshToken) {
+    return prisma.user.update({
+        where: { id: userId },
+        data: { refreshToken },
+    });
+}
+
+/**
+ * Récupère le refresh token courant d'un utilisateur
+ * @param userId
+ * @returns {Promise<string|null>} le token stocké, ou null si aucun / utilisateur inexistant
+ */
+export async function getRefreshToken(userId) {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    return user?.refreshToken ?? null;
+}
+
+/**
  * Crée un favori pour un utilisateur
  * @param userId
  * @param tmdbId

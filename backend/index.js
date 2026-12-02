@@ -3,7 +3,8 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import meRouter from './favorite.js';
 import jwt from 'jsonwebtoken';
-import { createUser, login } from './database/database.js';
+import crypto from 'node:crypto';
+import { createUser, login, saveRefreshToken, getRefreshToken } from './database/database.js';
 
 // config des variables d'environnement
 dotenv.config({ path: '../.env'});
@@ -40,6 +41,18 @@ function authenticate(req, res, next) {
     }
 }
 
+// génère un access token + un refresh token, et enregistre le refresh token en base
+async function generateTokens(userId) {
+    const accessToken = jwt.sign({userId}, process.env.JWT_SECRET, {expiresIn: '15m'});
+    const refreshToken = jwt.sign(
+        {userId, jti: crypto.randomUUID()}, // jti rend chaque refresh token unique
+        process.env.JWT_REFRESH_SECRET, // secret DIFFÉRENT de l'access token
+        {expiresIn: '7d'}
+    );
+    await saveRefreshToken(userId, refreshToken); // écrase l'ancien pour la rotation
+    return {accessToken, refreshToken};
+}
+
 authRouter.post('/register', async (req, res) => {
     const {email, password} = req.body ?? {};
     if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
@@ -72,16 +85,42 @@ authRouter.post('/login', async (req, res) => {
         if (!success) {
             return res.status(401).json({error: msg});
         }
-        const accessToken = jwt.sign({userId}, process.env.JWT_SECRET, {expiresIn: '1h'});
-        res.status(200).json({accessToken, message: msg});
+        const {accessToken, refreshToken} = await generateTokens(userId);
+        res.status(200).json({accessToken, refreshToken, message: msg});
     } catch (err) {
         console.error(err);
         return res.status(500).json({error: "erreur serveur lors de la connexion"});
     }
 });
 
-authRouter.post('/refresh', (req, res) => {
-    res.status(501).json({error: "en cours d'implémentation"});
+authRouter.post('/refresh', async (req, res) => {
+    // le refresh token est attendu dans le body
+    const {refreshToken} = req.body ?? {};
+    if (typeof refreshToken !== 'string' || !refreshToken) {
+        return res.status(401).json({error: 'refresh token manquant'});
+    }
+
+    // vérifie la signature et l'expiration
+    let payload;
+    try {
+        payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+    } catch {
+        return res.status(401).json({error: 'refresh token invalide ou expiré'});
+    }
+
+    try {
+        // vérifie que c'est bien le token courant de cet utilisateur
+        const storedToken = await getRefreshToken(payload.userId);
+        if (storedToken !== refreshToken) {
+            return res.status(401).json({error: 'refresh token révoqué ou déjà utilisé'});
+        }
+        // rotation : nouvelle paire de tokens, l'ancien refresh token est écrasé en base
+        const tokens = await generateTokens(payload.userId);
+        res.status(200).json(tokens);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({error: 'erreur serveur lors du refresh'});
+    }
 });
 
 mediaRouter.get('/search', async (req, res) => {
