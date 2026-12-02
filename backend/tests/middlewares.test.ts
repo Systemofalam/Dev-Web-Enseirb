@@ -4,6 +4,7 @@ import express from "express";
 import request from "supertest";
 
 import { createApp } from "../src/app.ts";
+import { logger } from "../src/logger.ts";
 import { requireAuth } from "../src/middlewares/auth.middleware.ts";
 import { caseConverter } from "../src/middlewares/case-converter.middleware.ts";
 import { errorHandler, notFoundHandler } from "../src/middlewares/error.middleware.ts";
@@ -83,7 +84,7 @@ describe("validation and error middleware", () => {
   });
 
   test("hides unexpected error details from clients", async () => {
-    const logError = spyOn(console, "error").mockImplementation(() => {});
+    const logError = spyOn(logger, "error").mockImplementation(() => {});
     try {
       const app = express();
       app.get("/failure", () => {
