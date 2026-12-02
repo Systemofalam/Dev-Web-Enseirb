@@ -1,5 +1,19 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import movies from '../mocks/movies.json'
+import { errorMessage } from '../services/api-errors'
+import { posterUrl } from '../services/catalog'
+import { useAuthStore } from '../stores/auth'
+import { useToastStore } from '../stores/toast'
+
+// Fond décoratif : affiches uniques issues des données de test (24 = grille 6 x 4)
+const posters = [
+  ...new Set(movies.map((movie) => movie.poster_path).filter((path): path is string => !!path)),
+]
+  .slice(0, 24)
+  .map((path) => posterUrl(path, 'w342'))
 
 // ref function is used for creating reactive references to form input values
 const email = ref('')
@@ -20,7 +34,7 @@ const info = computed(() =>
   isRegister.value
     ? {
         title: 'SeenFlix',
-        text: "Suivez les films et séries que vous avez vus, gérez vos favoris et explorez le catalogue en un seul endroit.",
+        text: 'Suivez les films et séries que vous avez vus, gérez vos favoris et explorez le catalogue en un seul endroit.',
         to: '/login',
         label: 'Déjà un compte ? Se connecter',
       }
@@ -32,34 +46,74 @@ const info = computed(() =>
       },
 )
 
-// TODO (8.3 / 9.2 / 9.3) : appeler le store d'authentification
-function handleSubmit() {
-  // 1. Check and alert if password !== password confirm
-  if (isRegister.value && password.value !== passwordConfirm.value && props.mode === 'register') {
-    alert('Les mots de passe ne correspondent pas.')
-    return
-  }
+const auth = useAuthStore()
+const toast = useToastStore()
+const router = useRouter()
+const route = useRoute()
+const isSubmitting = ref(false)
 
-  // 2. Check and alert if email is empty
-  if (!email.value) {
-    alert('Veuillez entrer une adresse email.')
-    return
-  }
-
-  // 3. Check and alert if password is empty
-  if (!password.value) {
-    alert('Veuillez entrer un mot de passe.')
-    return
-  }
-
-  // TODO: appeler le store d'authentification pour login ou register
-  console.log('Submitting form with:', { email: email.value, password: password.value, passwordConfirm: passwordConfirm.value })
+// Après connexion, retour à la page demandée (ex. /favorites) si elle est fournie par la garde de route
+function redirectTarget(): string {
+  const target = route.query.redirect
+  return typeof target === 'string' && target.startsWith('/') && !target.startsWith('//')
+    ? target
+    : '/'
 }
 
+async function handleSubmit() {
+  // 1. Vérifie que les deux mots de passe sont identiques (inscription)
+  if (isRegister.value && password.value !== passwordConfirm.value) {
+    toast.error('Les mots de passe ne correspondent pas.')
+    return
+  }
+
+  // 2. Vérifie que l'email est renseigné
+  if (!email.value) {
+    toast.error('Veuillez entrer une adresse email.')
+    return
+  }
+
+  // 3. Vérifie que le mot de passe est renseigné
+  if (!password.value) {
+    toast.error('Veuillez entrer un mot de passe.')
+    return
+  }
+
+  // 4. Appel de l'API via le store (inscription puis connexion, ou connexion seule)
+  isSubmitting.value = true
+  try {
+    if (isRegister.value) {
+      await auth.register(email.value, password.value, passwordConfirm.value)
+      toast.success('Compte créé, bienvenue sur SeenFlix !')
+    } else {
+      await auth.login(email.value, password.value)
+      toast.success('Connexion réussie. Bienvenue !')
+    }
+    await router.push(redirectTarget())
+  } catch (error) {
+    // Message renvoyé par l'API (ou message générique), affiché dans un toast
+    toast.error(errorMessage(error))
+  } finally {
+    isSubmitting.value = false
+  }
+}
 </script>
 
 <template>
   <section class="auth">
+    <!-- Fond : mosaïque d'affiches qui glisse du coin supérieur gauche vers le coin inférieur droit -->
+    <div class="auth-backdrop" aria-hidden="true">
+      <div class="poster-mosaic">
+        <img
+          v-for="(src, index) in posters"
+          :key="index"
+          :src="src ?? undefined"
+          alt=""
+          loading="lazy"
+        />
+      </div>
+    </div>
+
     <div class="auth-card" :class="{ 'is-register': isRegister }">
       <div class="auth-panel auth-form-panel">
         <Transition name="fade" mode="out-in">
@@ -89,8 +143,10 @@ function handleSubmit() {
                   :autocomplete="isRegister ? 'new-password' : 'current-password'"
                   required
                 />
-              </label>  
-              <button type="submit" class="submit-btn">{{ submitLabel }}</button>
+              </label>
+              <button type="submit" class="submit-btn" :disabled="isSubmitting">
+                {{ submitLabel }}
+              </button>
             </form>
           </div>
         </Transition>
@@ -110,14 +166,68 @@ function handleSubmit() {
 </template>
 
 <style scoped>
+.auth {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* padding: 3rem 1.5rem; */
+  box-sizing: border-box;
+}
+
+.auth-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: #1e1b4b;
+}
+
+/* Mosaïque d'affiches, légèrement inclinée, qui se décale en diagonale (haut-gauche → bas-droit) */
+.poster-mosaic {
+  position: absolute;
+  top: -15%;
+  left: -15%;
+  width: 130%;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.75rem;
+  transform: rotate(-12deg);
+  animation: poster-drift 40s ease-in-out infinite alternate;
+}
+
+.poster-mosaic img {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  opacity: 0.55;
+}
+
+@keyframes poster-drift {
+  from {
+    transform: rotate(-12deg) translate(-12%, -12%);
+  }
+  to {
+    transform: rotate(-12deg) translate(12%, 12%);
+  }
+}
+
 .auth-card {
   position: relative;
+  z-index: 0;
+  width: 100%;
+  max-width: 80rem;
   min-height: 32rem;
   overflow: hidden;
-  border: 1px solid #8884;
+  border: none;
   border-radius: 16px;
-  background: Canvas;
-  box-shadow: 0 10px 30px #0002;
+  background: #ffffffd9;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 10px 30px #0003;
 }
 
 .auth-panel {
@@ -271,6 +381,10 @@ function handleSubmit() {
   .fade-enter-active,
   .fade-leave-active {
     transition: none;
+  }
+
+  .poster-mosaic {
+    animation: none;
   }
 }
 </style>
