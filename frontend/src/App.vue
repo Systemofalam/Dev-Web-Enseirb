@@ -31,7 +31,7 @@ const isFullBleed = computed(() => route.meta.fullBleed === true)
 .app-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: 100vh; 
 }
 
 /* Pages pleine largeur : exactement la hauteur de l'écran, sans scroll de page */
