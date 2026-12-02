@@ -149,6 +149,23 @@ export async function deleteFavoriteById(userId, favoriteId) {
     });
 }
 
+/**
+ * Met à jour la note et/ou le commentaire d'un favori de l'utilisateur
+ * @param userId
+ * @param favoriteId
+ * @param data { rating?, comment? }
+ * @returns {Promise<*|null>} le favori mis à jour, ou null s'il n'existe pas / n'appartient pas à l'utilisateur
+ */
+export async function updateFavorite(userId, favoriteId, data) {
+    const result = await prisma.favorite.updateMany({
+        where: { id: favoriteId, userId },
+        data,
+    });
+    if (result.count === 0) return null;
+    return prisma.favorite.findUnique({ where: { id: favoriteId } });
+}
+
+
 //endregion
 
 //region Fonction Bcrypt
