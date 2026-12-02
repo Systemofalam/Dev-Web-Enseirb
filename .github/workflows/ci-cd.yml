@@ -53,6 +53,7 @@ jobs:
           npm test --if-present
 
       - name: API — démarrage + appel de chaque routeur
+        id: smoke
         run: |
           node index.js > api.log 2>&1 &
           API=http://localhost:$PORT
@@ -76,7 +77,7 @@ jobs:
           check 200 -H "$AUTH" $API/me/favorites                        # token → req.user → favoris en base
 
       - name: Logs de l'API
-        if: failure()
+        if: failure() && steps.smoke.outcome == 'failure'
         run: cat api.log
 
   front:
