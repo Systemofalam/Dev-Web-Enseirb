@@ -62,8 +62,8 @@ Ne remplacez pas ce chemin par celui de `backend/database/dev.db` : ce dernier c
 
 - `database.spec.js` vérifie les fonctions d’accès aux utilisateurs, mots de passe et favoris avec SQLite.
 - `favorites.spec.js` teste les routes des favoris avec une base SQLite et un utilisateur simulé dans la requête.
-- `auth.spec.js` vérifie la validation des champs des routes d’authentification existantes.
+- `auth.spec.js` vérifie la validation, la normalisation des e-mails, l’inscription, la connexion, la protection des routes et la rotation des refresh tokens.
 - `media.spec.js` vérifie la validation de la recherche, la transformation des résultats, le cache et les erreurs TMDB sans requête réseau réelle.
 - `app.spec.js` vérifie que les routes principales sont montées sur l’application Express.
 
-Les routes d’inscription et de connexion ne réalisent pas encore l’authentification : les tests actuels ne vérifient donc que le rejet des requêtes invalides. De même, le middleware de production qui associera un token à `req.user` n’est pas encore présent ; les tests des favoris simulent cet utilisateur afin de tester la route protégée indépendamment du middleware.
+Les tests des favoris simulent `req.user` afin de tester ces routes indépendamment de la vérification JWT. `auth.spec.js` vérifie séparément l’authentification JWT et les tokens émis par les routes d’authentification.

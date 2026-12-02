@@ -36,11 +36,12 @@ describe('Base de données', () => {
   })
 
   it('accepte les bons identifiants de connexion', async () => {
-    await createUser('alice@example.org', 'MotDePasse123!')
+    const userId = await createUser('alice@example.org', 'MotDePasse123!')
 
     await expect(login('alice@example.org', 'MotDePasse123!')).resolves.toEqual({
       success: true,
       msg: 'Connexion réussie',
+      userId,
     })
   })
 

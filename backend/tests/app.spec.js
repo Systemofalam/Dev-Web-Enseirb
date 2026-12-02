@@ -14,7 +14,7 @@ describe('API SeenFlix', () => {
     const response = await request(app).get('/me/favorites')
 
     expect(response.status).toBe(401)
-    expect(response.body.error).toBe('Authentification requise')
+    expect(response.body.error).toBe('token manquant')
   })
 
   it('renvoie une réponse 404 pour une route inconnue', async () => {
