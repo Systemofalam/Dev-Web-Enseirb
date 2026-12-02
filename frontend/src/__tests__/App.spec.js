@@ -1,21 +1,27 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
+import { useAuthStore } from '../stores/auth'
 import App from '../App.vue'
 import router from '../router'
 
 describe('App', () => {
+  let pinia
+
   beforeEach(async () => {
+    pinia = createPinia()
+    setActivePinia(pinia)
+    localStorage.clear()
     await router.push('/')
     await router.isReady()
   })
 
   it('affiche les liens de navigation', () => {
-    const wrapper = mount(App, { global: { plugins: [createPinia(), router] } })
+    const wrapper = mount(App, { global: { plugins: [pinia, router] } })
 
     expect(wrapper.find('a[href="/"]').text()).toBe('Accueil')
     expect(wrapper.find('a[href="/search"]').text()).toBe('Recherche')
-    expect(wrapper.find('a[href="/favorites"]').text()).toBe('Favoris')
+    expect(wrapper.find('a[href="/favorites"]').exists()).toBe(false)
     expect(wrapper.find('a[href="/auth"]').text()).toBe('Connexion')
   })
 
@@ -24,7 +30,11 @@ describe('App', () => {
     ['/favorites', 'Mes favoris'],
     ['/auth', 'Connexion'],
   ])('navigue vers %s et affiche la page correspondante', async (path, pageTitle) => {
-    const wrapper = mount(App, { global: { plugins: [router] } })
+    if (path === '/favorites') {
+      useAuthStore().accessToken = 'access-token'
+      useAuthStore().refreshToken = 'refresh-token'
+    }
+    const wrapper = mount(App, { global: { plugins: [pinia, router] } })
 
     await router.push(path)
     await flushPromises()
