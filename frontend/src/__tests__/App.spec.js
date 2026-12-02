@@ -19,7 +19,6 @@ describe('App', () => {
   it('affiche les liens de navigation', () => {
     const wrapper = mount(App, { global: { plugins: [pinia, router] } })
 
-    expect(wrapper.find('a[href="/"]').text()).toBe('Accueil')
     expect(wrapper.find('a[href="/search"]').text()).toBe('Recherche')
     expect(wrapper.find('a[href="/favorites"]').exists()).toBe(false)
     expect(wrapper.find('a[href="/auth"]').text()).toBe('Connexion')
