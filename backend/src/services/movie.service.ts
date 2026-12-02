@@ -1,4 +1,5 @@
 import { BadGatewayError, InternalServerError } from "../errors/index.ts";
+import type { MovieType } from "../models/index.ts";
 
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -98,7 +99,7 @@ export async function searchMovies(query: string): Promise<unknown> {
   return result;
 }
 
-export async function getMovieDetails(type: "movie" | "tv", id: number): Promise<unknown> {
+export async function getMovieDetails(type: MovieType, id: number): Promise<unknown> {
   const key = `detail:${type}:${id}`;
   const cached = getCache(key);
 
