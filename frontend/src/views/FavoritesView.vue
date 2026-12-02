@@ -39,11 +39,10 @@ async function saveEdit({ rating, comment }) {
   const fav = editing.value
   modalError.value = ''
   try {
-    const res = await fetch(`/api/me/favorites/${fav.id}`, {
+    const res = await auth.authFetch(`/api/me/favorites/${fav.id}`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${auth.accessToken}`,
       },
       body: JSON.stringify({ rating, comment }),
     })
@@ -68,9 +67,7 @@ function sessionExpired() {
 
 async function loadFavorites() {
   try {
-    const res = await fetch('/api/me/favorites', {
-      headers: { Authorization: `Bearer ${auth.accessToken}` },
-    })
+    const res = await auth.authFetch('/api/me/favorites')
     if (res.status === 401) return sessionExpired()
     if (!res.ok) throw new Error(`Erreur ${res.status}`)
     favorites.value = await res.json()
@@ -84,10 +81,7 @@ async function loadFavorites() {
 async function removeFavorite(id) {
   error.value = ''
   try {
-    const res = await fetch(`/api/me/favorites/${id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${auth.accessToken}` },
-    })
+    const res = await auth.authFetch(`/api/me/favorites/${id}`, { method: 'DELETE' })
     if (res.status === 401) return sessionExpired()
     if (!res.ok && res.status !== 404) throw new Error(`Erreur ${res.status}`)
     favorites.value = favorites.value.filter((f) => f.id !== id)
