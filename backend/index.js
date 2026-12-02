@@ -1,8 +1,6 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import meRouter from './favorite.js';
 import jwt from 'jsonwebtoken';
 import crypto from 'node:crypto';
@@ -173,10 +171,10 @@ const toMedia = (m) => ({
 
 export { app };
 
-const isMainModule = process.argv[1] &&
-    import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
-
-if (isMainModule) {
+// Vitest définit VITEST pendant les tests : là, on n'ouvre pas de vrai port.
+// (L'ancienne vérification via process.argv[1] échouait sous PM2 en production :
+// PM2 lance son propre script qui importe index.js, donc app.listen n'était jamais appelé.)
+if (!process.env.VITEST) {
     app.listen(PORT, () => {
         console.log(`Serveur démarré sur http://localhost:${PORT}`);
     });
