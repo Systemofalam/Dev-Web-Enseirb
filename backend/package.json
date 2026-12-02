@@ -6,7 +6,8 @@
   "scripts": {
     "start": "bun run src/server.ts",
     "dev": "bun --watch src/server.ts",
-    "test": "bun test",
+    "test": "bun run db:test:setup && bun test",
+    "test:coverage": "bun run db:test:setup && bun test --coverage",
     "check": "bun run format:check && bun run lint",
     "lint": "oxlint . --deny-warnings",
     "lint:fix": "oxlint . --fix",
@@ -14,6 +15,7 @@
     "format:check": "oxfmt --check .",
     "typecheck": "tsc --noEmit",
     "db:generate": "prisma generate",
+    "db:test:setup": "bun run tests/prepare-test-db.ts",
     "db:migration": "prisma migration plan --name",
     "db:migrate": "prisma db push",
     "db:reset": "prisma migrate reset --force",
