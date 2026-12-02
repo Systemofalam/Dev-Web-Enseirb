@@ -75,11 +75,14 @@ model Rating {
 
 model Contract {
   id String @id @default(cuid())
-  tmdbId Int @unique
+  tmdbId Int
+  type String @default("movie")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   favorites Favorite[]
   watched Watched[]
   ratings Rating[]
+
+  @@unique([tmdbId, type])
 }
