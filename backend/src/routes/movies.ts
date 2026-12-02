@@ -1,9 +1,11 @@
+import { ValidationError } from "@errors/index";
+import { requireAuth } from "@middlewares/auth.middleware";
+import { getMovieDetails, searchMovies } from "@services/movie.service";
 import { Router, type Request, type Response } from "express";
 
-import { ValidationError } from "../errors/index.ts";
-import { getMovieDetails, searchMovies } from "../services/movie.service.ts";
-
 export const moviesRouter = Router();
+
+moviesRouter.use(requireAuth);
 
 moviesRouter.get("/search", async (req, res, next) => {
   try {
