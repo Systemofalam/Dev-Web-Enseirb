@@ -1,24 +1,34 @@
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const router = useRouter()
 
 const email = ref('')
 const password = ref('')
 const error = ref('')
 
-function login() {
-  error.value = ''                         
-  if (!email.value || !password.value) {
-    error.value = 'Email et mot de passe obligatoires'
-    return
-  }
-  // préparation
-  console.log('login', email.value, password.value)
-}
 const registerEmail = ref('')
 const registerPassword = ref('')
 const registerError = ref('')
 
-function register() {
+async function login() {
+  error.value = ''
+  if (!email.value || !password.value) {
+    error.value = 'Email et mot de passe obligatoires'
+    return
+  }
+  try {
+    await auth.login(email.value, password.value)
+    router.push('/search')
+  } catch (e) {
+    error.value = e.message
+  }
+}
+
+async function register() {
   registerError.value = ''
   if (!registerEmail.value || !registerPassword.value) {
     registerError.value = 'Email et mot de passe obligatoires'
@@ -28,8 +38,13 @@ function register() {
     registerError.value = 'Le mot de passe doit faire au moins 8 caractères'
     return
   }
-  // preparation
-  console.log('register', registerEmail.value)
+  try {
+    await auth.register(registerEmail.value, registerPassword.value)
+    await auth.login(registerEmail.value, registerPassword.value)
+    router.push('/search')
+  } catch (e) {
+    registerError.value = e.message
+  }
 }
 
 </script>
