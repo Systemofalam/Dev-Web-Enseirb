@@ -74,16 +74,20 @@ export async function login(email, password) {
  * @param type
  * @param rating
  * @param comment
+ * @param title
+ * @param poster
  * @returns {Promise<*>}
  */
-export async function  createFavorite(userId, tmdbId, type, rating, comment) {
+export async function  createFavorite(userId, tmdbId, type, rating, comment, title, poster) {
     return prisma.favorite.create({
         data: {
             userId,
             tmdbId,
             type,
             rating,
-            comment
+            comment,
+            title,
+            poster
         },
     })
 }

@@ -29,6 +29,8 @@ model Favorite{
   rating        Int
   comment       String
   createdAt     DateTime  @default(now())
+  title         String
+  poster        String?
 
   @@unique([userId, tmdbId, type])
 }
