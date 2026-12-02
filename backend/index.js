@@ -1,9 +1,10 @@
 import express from 'express';
-import faker from 'faker';
 import cors from 'cors';
-import bodyParser from 'body-parser';
 import dotenv from 'dotenv';
 import meRouter from './favorite.js';
+import jwt from 'jsonwebtoken';
+import crypto from 'node:crypto';
+import { createUser, login, saveRefreshToken, getRefreshToken } from './database/database.js';
 
 // config des variables d'environnement
 dotenv.config({ path: '../.env'});
@@ -13,41 +14,113 @@ const authRouter = express.Router();
 const mediaRouter = express.Router();
 app.use(express.json());
 // config port d'écoute
-const PORT = process.env.PORT;
+const PORT = process.env.PORT ?? 3000;
 // Sécurité
 app.use(cors());
-// Configuration parser body
-app.use(bodyParser.json());
-// Configuration Faker
-faker.locale = 'fr';
 // cache en RAM
 const cache = new Map();
 const TTL = 10 * 60 * 1000; // 10m * 60s * 1000ms
-// création de la route /auth et /media
+// création des routes
 app.use('/auth', authRouter);
 app.use('/media', mediaRouter);
-app.use('/me', meRouter);
+app.use('/me', authenticate, meRouter);
 
-authRouter.post('/register', (req, res) => {
+// middleware pour s'authentifier
+function authenticate(req, res, next) {
+    // header attendu : "Authorization: Bearer <token>"
+    const [scheme, token] = (req.headers.authorization ?? '').split(' ');
+    if (scheme !== 'Bearer' || !token) {
+        return res.status(401).json({ error: 'token manquant' });
+    }
+    try {
+        const payload = jwt.verify(token, process.env.JWT_SECRET);
+        req.user = {id: payload.userId}; // disponible dans la route
+        next();
+    } catch {
+        return res.status(401).json({ error: 'token invalide ou expiré' });
+    }
+}
+
+// génère un access token + un refresh token, et enregistre le refresh token en base
+async function generateTokens(userId) {
+    const accessToken = jwt.sign({userId}, process.env.JWT_SECRET, {expiresIn: '15m'});
+    const refreshToken = jwt.sign(
+        {userId, jti: crypto.randomUUID()}, // jti rend chaque refresh token unique
+        process.env.JWT_REFRESH_SECRET, // secret DIFFÉRENT de l'access token
+        {expiresIn: '7d'}
+    );
+    await saveRefreshToken(userId, refreshToken); // écrase l'ancien pour la rotation
+    return {accessToken, refreshToken};
+}
+
+authRouter.post('/register', async (req, res) => {
     const {email, password} = req.body ?? {};
     if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
-        return res.status(400).json({error: "email and password required"});
+        return res.status(400).json({error: "un email et un mot de passe sont requis"});
     }
-    res.send('/register - email and password OK for bdd');
-    // appel fonction bdd -> si je reçois false, c'est que l'email existe déjà
+
+    const cleanEmail = email.trim().toLowerCase();
+    try {
+        const createUserReturn = await createUser(cleanEmail, password);
+        if (!createUserReturn) {
+            return res.status(409).json({error: "email déjà utilisé"});
+        }
+        const user = cleanEmail.split("@")[0];
+        res.status(201).json({message: `bienvenue sur notre site ${user}`});
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({error: "erreur serveur lors de l'inscription"});
+    }   
 });
 
-authRouter.post('/login', (req, res) => {
+authRouter.post('/login', async (req, res) => {
     const {email, password} = req.body ?? {};
     if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
-        return res.status(400).json({error: "email and password required"});
+        return res.status(400).json({error: "un email et un mot de passe sont requis"});
     }
-    res.send('/login - email and password OK for bdd check');
-    // appel bdd pour vérifier la validité des credentials
+    
+    const cleanEmail = email.trim().toLowerCase();
+    try {
+        const {success, msg, userId} = await login(cleanEmail, password);
+        if (!success) {
+            return res.status(401).json({error: msg});
+        }
+        const {accessToken, refreshToken} = await generateTokens(userId);
+        res.status(200).json({accessToken, refreshToken, message: msg});
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({error: "erreur serveur lors de la connexion"});
+    }
 });
 
-authRouter.post('/refresh', (req, res) => {
-    res.send('token refresh route');
+authRouter.post('/refresh', async (req, res) => {
+    // le refresh token est attendu dans le body
+    const {refreshToken} = req.body ?? {};
+    if (typeof refreshToken !== 'string' || !refreshToken) {
+        return res.status(401).json({error: 'refresh token manquant'});
+    }
+
+    // vérifie la signature et l'expiration
+    let payload;
+    try {
+        payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+    } catch {
+        return res.status(401).json({error: 'refresh token invalide ou expiré'});
+    }
+
+    try {
+        // vérifie que c'est bien le token courant de cet utilisateur
+        const storedToken = await getRefreshToken(payload.userId);
+        if (storedToken !== refreshToken) {
+            return res.status(401).json({error: 'refresh token révoqué ou déjà utilisé'});
+        }
+        // rotation : nouvelle paire de tokens, l'ancien refresh token est écrasé en base
+        const tokens = await generateTokens(payload.userId);
+        res.status(200).json(tokens);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({error: 'erreur serveur lors du refresh'});
+    }
 });
 
 mediaRouter.get('/search', async (req, res) => {

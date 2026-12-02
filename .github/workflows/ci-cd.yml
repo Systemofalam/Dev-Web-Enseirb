@@ -1,21 +1,33 @@
 name: CI/CD
 
 on:
+  push:                 # toutes les branches : la CI tourne dès le push, sans attendre la PR
   pull_request:
-    branches: [main]
-  push:
-    branches: [main]
+    branches: [main]    # teste le résultat de la fusion avec main (ce que main va devenir)
+
+# Un nouveau push annule le run en cours sur la même branche (jamais sur main : on ne coupe pas un déploiement)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
 
 jobs:
-  ci:
-    name: Tests & build
+  api:
+    name: API (BDD + routes)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
     env:
-      # Base SQLite jetable, en chemin absolu (lu par la CLI Prisma et par l'app)
-      DATABASE_URL: file:${{ github.workspace }}/ci.db
+      DATABASE_URL: file:${{ github.workspace }}/ci.db   # base SQLite jetable, chemin absolu (CLI Prisma + app)
+      JWT_SECRET: secret-de-ci
+      JWT_REFRESH_SECRET: secret-refresh-de-ci
+      PORT: 3999
     steps:
       - uses: actions/checkout@v6
-
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -23,39 +35,77 @@ jobs:
           cache-dependency-path: |
             backend/package-lock.json
             backend/database/package-lock.json
-            frontend/package-lock.json
 
-      - name: Base de données (Prisma)
+      - name: Base de données
         working-directory: backend/database
         run: |
           npm ci
           npx --no-install prisma generate
-          npx --no-install prisma migrate deploy   # les migrations passent-elles sur une base vierge ?
+          npx --no-install prisma migrate deploy   # les migrations passent sur une base vierge (comme en prod)
+          npx --no-install prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code \
+            || { echo "::error::schema.prisma ne correspond pas aux migrations : lancez 'npx prisma migrate dev --name <nom>' dans backend/database"; exit 1; }
           npm run test:db
+          npm test --if-present                    # les tests unitaires seront pris dès qu'un script "test" existera
 
-      - name: API (démarrage + smoke test)
-        working-directory: backend
+      - name: API — installation + tests unitaires
         run: |
           npm ci
-          PORT=3999 node index.js > api.log 2>&1 &
-          for i in $(seq 1 20); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3999/media/search || true)
-            if [ "$code" = "400" ]; then echo "API OK"; exit 0; fi
-            sleep 0.5
-          done
-          echo "L'API ne répond pas :"; cat api.log; exit 1
+          npm test --if-present
 
-      - name: Frontend
+      - name: API — démarrage + appel de chaque routeur
+        id: smoke
+        run: |
+          node index.js > api.log 2>&1 &
+          API=http://localhost:$PORT
+          curl -s -o /dev/null --retry 20 --retry-delay 1 --retry-connrefused $API   # attend que l'API écoute (20 s max)
+
+          check() {   # check <code HTTP attendu> <arguments curl...>
+            want=$1; shift
+            got=$(curl -s -o res.json -w '%{http_code}' "$@")
+            echo "$got (attendu $want)  $*"
+            [ "$got" = "$want" ] || { cat res.json; exit 1; }
+          }
+          J='Content-Type: application/json'
+          CREDS='{"email":"ci@seenflix.test","password":"ci-password"}'
+
+          check 400 $API/media/search                                   # /media monté
+          check 201 -X POST -H "$J" -d "$CREDS" $API/auth/register      # /auth monté + écriture en base
+          check 200 -X POST -H "$J" -d "$CREDS" $API/auth/login         # bcrypt + JWT_SECRET
+          AUTH="Authorization: Bearer $(jq -r .accessToken res.json)"
+          check 401 $API/me/favorites                                   # /me monté ET protégé par authenticate
+          check 201 -X POST -H "$J" -H "$AUTH" -d '{"tmdbId":550,"type":"movie","title":"Fight Club"}' $API/me/favorites
+          check 200 -H "$AUTH" $API/me/favorites                        # token → req.user → favoris en base
+
+      - name: Logs de l'API
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: cat api.log
+
+  front:
+    name: Front (lint + tests + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
         working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Lint, tests unitaires, build
         run: |
           npm ci
           npm run lint
+          git diff --exit-code || { echo "::error::Code non lint commité (le lint utilise --fix) : lancez 'npm run lint' dans frontend/ puis commitez"; exit 1; }
           npx vitest run
           npm run build
 
   deploy:
     name: Déploiement VPS
-    needs: ci
+    needs: [api, front]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production   # secrets stockés dans l'environnement, accessibles depuis main uniquement
