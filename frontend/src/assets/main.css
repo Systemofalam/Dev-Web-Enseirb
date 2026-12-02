@@ -141,3 +141,12 @@ input::placeholder {
 .error::before {
   content: '⚠ ';
 }
+/* ---------- 6. Grille de cartes (recherche, favoris) ---------- */
+.media-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 1.5rem;
+}
