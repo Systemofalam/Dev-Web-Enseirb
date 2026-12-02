@@ -3,6 +3,7 @@ import faker from 'faker';
 import cors from 'cors';
 import bodyParser from 'body-parser';
 import dotenv from 'dotenv';
+import meRouter from './favorite.js';
 
 // config des variables d'environnement
 dotenv.config({ path: '../.env'});
@@ -25,6 +26,7 @@ const TTL = 10 * 60 * 1000; // 10m * 60s * 1000ms
 // création de la route /auth et /media
 app.use('/auth', authRouter);
 app.use('/media', mediaRouter);
+app.use('/me', meRouter);
 
 authRouter.post('/register', (req, res) => {
     const {email, password} = req.body ?? {};

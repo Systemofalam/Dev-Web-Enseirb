@@ -41,10 +41,9 @@ export async function createUser(email, password) {
  * Vérifie les informations de connexion d'un utilisateur
  * @param email
  * @param password
- * @param msg
  * @returns {Promise<{success: boolean, msg: string}>} success: true si la connexion est réussie, false sinon. msg contient un message d'erreur ou de succès.
  */
-export async function login(email, password, msg) {
+export async function login(email, password) {
     const user = await prisma.user.findUnique({ where: { email } });
 
     if(!user)
@@ -87,6 +86,34 @@ export async function  createFavorite(userId, tmdbId, type, rating, comment) {
             comment
         },
     })
+}
+
+/**
+ * Récupère les favoris d'un utilisateur
+ * @param userId
+ * @returns {Promise<*>}
+ */
+export async function getFavoritesByUserId(userId) {
+    return prisma.favorite.findMany({
+        where: {
+            userId,
+        },
+    });
+}
+
+/**
+ * Supprime un favori d'un utilisateur
+ * @param userId
+ * @param favoriteId
+ * @returns {PrismaPromise<BatchPayload>}
+ */
+export async function deleteFavoriteById(userId, favoriteId) {
+    return prisma.favorite.deleteMany({
+        where: {
+            id: favoriteId,
+            userId: userId,
+        },
+    });
 }
 
 //endregion
