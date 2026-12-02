@@ -5,3 +5,4 @@ node_modules
 generated/
 .idea/
 coverage/
+backend/docs/index.html

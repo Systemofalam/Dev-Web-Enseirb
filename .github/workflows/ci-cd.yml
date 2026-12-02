@@ -50,6 +50,7 @@ jobs:
       - name: API — installation + tests unitaires
         run: |
           npm ci
+          npm run docs:lint
           npm test --if-present
 
       - name: API — démarrage + appel de chaque routeur

@@ -5,6 +5,7 @@ import meRouter from './favorite.js';
 import jwt from 'jsonwebtoken';
 import crypto from 'node:crypto';
 import { createUser, login, saveRefreshToken, getRefreshToken } from './database/database.js';
+import path from 'node:path';
 
 // config des variables d'environnement
 dotenv.config({ path: '../.env'});
@@ -17,6 +18,12 @@ app.use(express.json());
 const PORT = process.env.PORT ?? 3000;
 // Sécurité
 app.use(cors());
+// Documentation de l'API : page HTML autonome générée depuis openapi.yaml (npm run docs:build).
+// sendFile plutôt que express.static : static redirige /docs vers /docs/, ce qui casse
+// en production derrière nginx (la redirection perdrait le préfixe /api).
+app.get('/docs', (req, res) => {
+    res.sendFile(path.join(import.meta.dirname, 'docs', 'index.html'));
+});
 // cache en RAM
 const cache = new Map();
 const TTL = 10 * 60 * 1000; // 10m * 60s * 1000ms
