@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+
+import { getMovie, posterUrl, type MovieDetail } from '../services/catalog'
 
 const props = defineProps<{
   type: 'movie' | 'tv'
@@ -9,15 +11,261 @@ const props = defineProps<{
 
 const typeLabel = computed(() => (props.type === 'movie' ? 'Film' : 'Série'))
 
-// TODO (8.2 / 5.3) : charger la fiche via l'API backend
+const movie = ref<MovieDetail | null>(null)
+const loading = ref(false)
+const error = ref<string | null>(null)
+
+const posterSrc = computed(() => (movie.value ? posterUrl(movie.value.posterPath, 'w780') : null))
+const posterSrcset = computed(() => {
+  if (!movie.value) return undefined
+  const small = posterUrl(movie.value.posterPath, 'w500')
+  const large = posterUrl(movie.value.posterPath, 'w780')
+  return small && large ? `${small} 500w, ${large} 780w` : undefined
+})
+
+const releaseDateLabel = computed(() => {
+  if (!movie.value?.releaseDate) return null
+  return new Date(`${movie.value.releaseDate}T00:00:00`).toLocaleDateString('fr-FR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+})
+
+const votesLabel = computed(() => {
+  if (!movie.value) return ''
+  return `${movie.value.voteCount.toLocaleString('fr-FR')} vote${movie.value.voteCount > 1 ? 's' : ''}`
+})
+
+// Seul le détail des films est branché pour l'instant (cf. TODO 5.3)
+async function load() {
+  movie.value = null
+  error.value = null
+
+  if (props.type !== 'movie') return
+
+  loading.value = true
+  try {
+    movie.value = await getMovie(props.id)
+  } catch {
+    error.value = 'Impossible de charger la fiche.'
+  } finally {
+    loading.value = false
+  }
+}
+
+watch(() => [props.type, props.id], load, { immediate: true })
 </script>
 
 <template>
-  <section class="page">
-    <RouterLink to="/search">← Retour à la recherche</RouterLink>
+  <section class="page detail">
+    <RouterLink to="/search" class="back-link">← Retour à la recherche</RouterLink>
 
-    <h1>{{ typeLabel }} #{{ id }}</h1>
+    <div v-if="movie" class="detail-layout">
+      <figure class="poster">
+        <img
+          v-if="posterSrc"
+          :src="posterSrc"
+          :srcset="posterSrcset"
+          sizes="(min-width: 720px) 50vw, 100vw"
+          :alt="`Affiche de ${movie.title}`"
+        />
+        <div v-else class="poster-placeholder" aria-hidden="true">{{ movie.title }}</div>
+      </figure>
 
-    <p class="empty">Chargement de la fiche…</p>
+      <div class="info">
+        <h1>{{ movie.title }}</h1>
+
+        <p class="meta">
+          <span class="type-badge">{{ typeLabel }}</span>
+          <span v-if="releaseDateLabel">Sortie le {{ releaseDateLabel }}</span>
+        </p>
+
+        <p class="rating" aria-label="Note moyenne">
+          <span class="star" aria-hidden="true">★</span>
+          <strong>{{ movie.rating.toFixed(1) }}</strong>
+          <span class="rating-max">/ 10</span>
+          <span class="votes">· {{ votesLabel }}</span>
+        </p>
+
+        <p class="overview">{{ movie.overview }}</p>
+
+        <ul v-if="movie.genres.length" class="genres" aria-label="Genres">
+          <li v-for="genre in movie.genres" :key="genre.id">
+            <RouterLink
+              :to="{ name: 'search', query: { genre: genre.id, label: genre.name } }"
+              class="genre-card"
+            >
+              {{ genre.name }}
+            </RouterLink>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <template v-else>
+      <h1>{{ typeLabel }} #{{ id }}</h1>
+      <p v-if="error" class="empty">{{ error }}</p>
+      <p v-else-if="loading" class="empty">Chargement de la fiche…</p>
+      <p v-else-if="type === 'tv'" class="empty">Fiche série : bientôt disponible.</p>
+    </template>
   </section>
 </template>
+
+<style scoped>
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.back-link {
+  align-self: flex-start;
+  color: inherit;
+  opacity: 0.8;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: #4338ca;
+  opacity: 1;
+}
+
+.detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 4fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+
+/* Affiche en grand, sur toute la colonne de gauche */
+.poster {
+  margin: 0;
+}
+
+.poster img,
+.poster-placeholder {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 16px;
+  box-shadow: 0 12px 32px #0003;
+}
+
+.poster-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  box-sizing: border-box;
+  background: #8882;
+  text-align: center;
+  font-weight: 600;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.info h1 {
+  margin: 0;
+  font-size: 2.2rem;
+  line-height: 1.2;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  opacity: 0.85;
+}
+
+.type-badge {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: #4338ca22;
+  color: #4338ca;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.star {
+  color: #f5b301;
+}
+
+.rating-max,
+.votes {
+  opacity: 0.7;
+  font-size: 0.95rem;
+}
+
+.overview {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+
+.genre-card {
+  display: inline-block;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid #4338ca;
+  border-radius: 12px;
+  background: #4338ca11;
+  color: #4338ca;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.genre-card:hover {
+  background: #4338ca;
+  color: #fff;
+}
+
+@media (max-width: 719px) {
+  .detail-layout {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .poster {
+    max-width: 22rem;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .info h1 {
+    font-size: 1.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .genre-card {
+    transition: none;
+  }
+}
+</style>

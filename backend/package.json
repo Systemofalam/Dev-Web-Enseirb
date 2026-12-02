@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "prisma generate",
     "db:test:setup": "bun run tests/prepare-test-db.ts",
-    "db:migration": "prisma migration plan --name",
+    "db:migration": "prisma migrate dev",
     "db:migrate": "prisma db push",
     "db:reset": "prisma migrate reset --force",
     "db:studio": "prisma studio",
