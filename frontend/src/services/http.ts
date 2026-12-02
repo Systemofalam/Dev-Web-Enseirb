@@ -46,7 +46,11 @@ function refreshOnce(): Promise<string | null> {
   return refreshing
 }
 
-async function send(path: string, options: RequestOptions, token: string | null): Promise<Response> {
+async function send(
+  path: string,
+  options: RequestOptions,
+  token: string | null,
+): Promise<Response> {
   const query = options.query ? `?${new URLSearchParams(options.query).toString()}` : ''
   const headers: Record<string, string> = {}
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'

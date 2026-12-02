@@ -10,7 +10,9 @@ const favorites = useFavoritesStore()
 const favoritesCount = computed(() => favorites.count)
 
 // Résumé d'activité calculé à partir des favoris (aucune route API supplémentaire)
-const movieCount = computed(() => favorites.entries.filter((entry) => entry.type === 'movie').length)
+const movieCount = computed(
+  () => favorites.entries.filter((entry) => entry.type === 'movie').length,
+)
 const tvCount = computed(() => favorites.entries.filter((entry) => entry.type === 'tv').length)
 const moviePercent = computed(() =>
   favoritesCount.value ? Math.round((movieCount.value / favoritesCount.value) * 100) : 0,

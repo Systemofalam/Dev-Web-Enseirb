@@ -52,7 +52,11 @@ describe('favorites store', () => {
   it('loads the favorites of the logged-in user', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse([
-        { id: 'fav1', created_at: '2026-11-20T10:00:00.000Z', contract: { tmdb_id: 550, type: 'movie' } },
+        {
+          id: 'fav1',
+          created_at: '2026-11-20T10:00:00.000Z',
+          contract: { tmdb_id: 550, type: 'movie' },
+        },
       ]),
     )
     const favorites = useFavoritesStore()
