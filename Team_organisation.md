@@ -16,3 +16,14 @@ Etude de l'API et travail sur l'objectif de recherche
 
 Edouard:
 Structure de base + Front avec page de bases
+
+
+02/12/2026
+
+jusqu'à midi
+
+Thomas :  Thomas finit les endpoints de connexions
+
+Jonas :   Jonas fait l'endpoint des favoris
+
+Edouard : Commence les branchements de l'api au front
