@@ -1,7 +1,9 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import FavoriteModal from '@/components/FavoriteModal.vue'
+import MediaCard from '@/components/MediaCard.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -10,8 +12,52 @@ const results = ref([])
 const searched = ref(false)
 const loading = ref(false)
 const error = ref('')
+const favoriteKeys = ref(new Set())
+// œuvres ajoutées à l'instant : le bouton affiche "✓ Ajouté !" pendant 2 s
+const justAdded = ref(new Set())
+const selectedFilm = ref(null)   // œuvre affichée dans la modale (null = modale fermée)
+const modalError = ref('')       // erreur API affichée DANS la modale
 
+function openModal(film) {
+  modalError.value = ''
+  selectedFilm.value = film
+}
 
+function closeModal() {
+  selectedFilm.value = null
+}
+
+function isJustAdded(film) {
+  return justAdded.value.has(keyOf(film))
+}
+
+function keyOf(film) {
+  return `${film.type}-${film.id}`
+}
+
+function isFavorite(film) {
+  return favoriteKeys.value.has(keyOf(film))
+}
+
+async function loadFavorites() {
+  if (!auth.isLoggedIn) return
+  try {
+    const res = await fetch('/api/me/favorites', {
+      headers: { Authorization: `Bearer ${auth.accessToken}` },
+    })
+    if (res.status === 401) {
+      auth.logout()        // token invalide : on déconnecte, mais sans rediriger
+      return
+    }
+    if (!res.ok) return    // pas bloquant : la recherche marche quand même
+    const favorites = await res.json()
+    favoriteKeys.value = new Set(favorites.map((f) => `${f.type}-${f.tmdbId}`))
+  } catch {
+    // pas bloquant non plus : au pire, les boutons ne sont pas grisés
+  }
+}
+
+onMounted(loadFavorites)
 
 async function search() {
   const q = query.value.trim()
@@ -37,8 +83,10 @@ async function search() {
   }
 }
 
-async function addFavorite(film) {
-  error.value = ''
+// appelée par l'événement "submit" de la modale
+async function addFavorite({ rating, comment }) {
+  const film = selectedFilm.value
+  modalError.value = ''
   try {
     const res = await fetch('/api/me/favorites', {
       method: 'POST',
@@ -49,26 +97,36 @@ async function addFavorite(film) {
       body: JSON.stringify({
         tmdbId: film.id,
         type: film.type,
-        title: film.title,     // ignoré tant que le back ne le stocke pas
+        title: film.title,
         poster: film.poster,
+        rating,
+        comment,
       }),
     })
     if (res.status === 401) {
+      closeModal()
       auth.logout()
       router.push({ name: 'auth', query: { redirect: '/search' } })
       return
     }
     if (res.status === 409) {
-      film.added = true
+      // déjà en favori : rien n'a été ajouté, on grise sans confirmation
+      closeModal()
+      favoriteKeys.value.add(keyOf(film))
       return
     }
     if (!res.ok) {
       const data = await res.json().catch(() => null)
       throw new Error(data?.error ?? `Erreur ${res.status}`)
     }
-    film.added = true
+    // succès : on ferme, on grise, et "✓ Ajouté !" s'affiche pendant 2 s
+    closeModal()
+    const key = keyOf(film)
+    favoriteKeys.value.add(key)
+    justAdded.value.add(key)
+    setTimeout(() => justAdded.value.delete(key), 2000)
   } catch (e) {
-    error.value = e.message
+    modalError.value = e.message   // la modale reste ouverte : l'utilisateur peut réessayer
   }
 }
 
@@ -76,28 +134,99 @@ async function addFavorite(film) {
 
 <template>
   <h1>Recherche</h1>
-  <form @submit.prevent="search">
+
+  <form class="search-bar" @submit.prevent="search">
     <input v-model="query" placeholder="Titre d'un film ou d'une série" />
     <button type="submit" :disabled="loading">
       {{ loading ? 'Recherche…' : 'Rechercher' }}
     </button>
   </form>
-  <ul>
-    <li v-for="film in results" :key="`${film.type}-${film.id}`">
-      <img v-if="film.poster" :src="film.poster" :alt="film.title" width="80" />
-      {{ film.title }}
-      <span v-if="film.releaseDate">({{ film.releaseDate.slice(0, 4) }})</span>
-      <span>{{ film.type === 'tv' ? 'Série' : 'Film' }}</span>
-      <button v-if="auth.isLoggedIn" :disabled="film.added" @click="addFavorite(film)">
-        {{ film.added ? 'Ajouté ✓' : 'Ajouter aux favoris' }}
-      </button>
-    </li>
-  </ul>
-  <p v-if="searched && !error && results.length === 0">Aucun résultat</p>
-  <p v-if="error" class="error">{{ error }}</p>
 
+  <p v-if="error" class="error">{{ error }}</p>
+  <p v-else-if="searched && !loading && results.length === 0" class="info">Aucun résultat</p>
+
+  <ul class="media-grid">
+    <MediaCard
+      v-for="film in results"
+      :key="keyOf(film)"
+      :title="film.title"
+      :poster="film.poster"
+      :type="film.type"
+      :year="film.releaseDate?.slice(0, 4)"
+    >
+      <template #badge>
+        <span v-if="film.rating" class="rating">★ {{ film.rating.toFixed(1) }}</span>
+      </template>
+
+      <template #actions>
+        <button
+          v-if="auth.isLoggedIn"
+          class="fav-button"
+          :class="{ 'just-added': isJustAdded(film) }"
+          :disabled="isFavorite(film)"
+          @click="openModal(film)"
+        >
+          {{ isJustAdded(film) ? '✓ Ajouté !' : isFavorite(film) ? 'Dans mes favoris' : '+ Favoris' }}
+        </button>
+      </template>
+    </MediaCard>
+  </ul>
+  <FavoriteModal
+    v-if="selectedFilm"
+    :film="selectedFilm"
+    :error="modalError"
+    @submit="addFavorite"
+    @close="closeModal"
+  />
 </template>
 
 <style scoped>
-.error { color: red; }
+/* ---- Barre de recherche ---- */
+.search-bar {
+  display: flex;
+  margin-bottom: 2rem;
+}
+
+.search-bar input {
+  flex: 1;                       /* le champ prend toute la place restante */
+}
+
+.info {
+  color: var(--text-muted);
+}
+
+/* Badge note TMDB (slot "badge" de MediaCard) */
+.rating {
+  position: absolute;            /* placé par rapport à .poster de MediaCard */
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.15em 0.5em;
+  background: rgba(0, 0, 0, 0.75);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* ---- Bouton favori (taille et position gérées par .actions dans MediaCard) ---- */
+.fav-button:disabled {
+  background: var(--disabled);
+  border-color: var(--disabled);
+  color: var(--text-muted);
+  opacity: 1;                    /* annule le 0.5 global : ici on veut du gris franc */
+  cursor: default;
+}
+
+/* Confirmation d'ajout : prend le dessus sur le gris de :disabled
+   (3 sélecteurs combinés contre 2 → plus spécifique) */
+.fav-button.just-added:disabled {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  animation: pop 0.3s ease-out;
+}
+
+@keyframes pop {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
 </style>

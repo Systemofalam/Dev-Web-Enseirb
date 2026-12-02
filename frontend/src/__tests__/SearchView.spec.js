@@ -5,12 +5,15 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import SearchView from '../views/SearchView.vue'
 
-async function mountSearchView({ loggedIn = false } = {}) {
+// existingFavorites : réponse de GET /me/favorites, appelé à l'ouverture de la page
+// quand l'utilisateur est connecté (pour griser les œuvres déjà en favori)
+async function mountSearchView({ loggedIn = false, existingFavorites = [] } = {}) {
   const pinia = createPinia()
   setActivePinia(pinia)
   if (loggedIn) {
     localStorage.setItem('accessToken', 'access-token')
     localStorage.setItem('refreshToken', 'refresh-token')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(existingFavorites)))
   }
   const auth = useAuthStore()
   if (loggedIn) {
@@ -27,8 +30,16 @@ async function mountSearchView({ loggedIn = false } = {}) {
   await router.push('/search')
   await router.isReady()
   const wrapper = mount(SearchView, { global: { plugins: [pinia, router] } })
+  await flushPromises() // laisse loadFavorites() se terminer
 
   return { wrapper, router, auth }
+}
+
+// Lance une recherche avec le fetch fourni (qui doit d'abord répondre aux résultats)
+async function searchFor(wrapper, keyword) {
+  await wrapper.find('input').setValue(keyword)
+  await wrapper.find('form').trigger('submit')
+  await flushPromises()
 }
 
 function jsonResponse(body, status = 200) {
@@ -137,24 +148,69 @@ describe('SearchView', () => {
     const { wrapper } = await mountSearchView()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(getSearchResults())))
 
-    await wrapper.find('input').setValue('Fight Club')
-    await wrapper.find('form').trigger('submit')
-    await flushPromises()
+    await searchFor(wrapper, 'Fight Club')
 
-    expect(wrapper.text()).not.toContain('Ajouter aux favoris')
+    expect(wrapper.find('.fav-button').exists()).toBe(false)
   })
 
-  it('ajoute un favori avec le token de session', async () => {
+  it('affiche la note TMDB sur l’affiche quand elle existe', async () => {
+    const { wrapper } = await mountSearchView()
+    const results = getSearchResults()
+    results[0].rating = 8.433
+    results[1].rating = 0 // 0 = pas encore noté chez TMDB → pas de badge
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(results)))
+
+    await searchFor(wrapper, 'Fight Club')
+
+    const badges = wrapper.findAll('.rating')
+    expect(badges).toHaveLength(1)
+    expect(badges[0].text()).toBe('★ 8.4')
+  })
+
+  it('grise le bouton des œuvres déjà en favori', async () => {
+    const { wrapper } = await mountSearchView({
+      loggedIn: true,
+      existingFavorites: [{ id: 7, tmdbId: 1396, type: 'tv', title: 'Breaking Bad' }],
+    })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(getSearchResults())))
+
+    await searchFor(wrapper, 'Fight Club')
+
+    const [fightClub, breakingBad] = wrapper.findAll('.fav-button')
+    expect(fightClub.text()).toBe('+ Favoris')
+    expect(fightClub.attributes('disabled')).toBeUndefined()
+    expect(breakingBad.text()).toBe('Dans mes favoris')
+    expect(breakingBad.attributes('disabled')).toBeDefined()
+  })
+
+  it('ouvre la modale au clic sur « + Favoris » sans appeler l’API', async () => {
+    const { wrapper } = await mountSearchView({ loggedIn: true })
+    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse(getSearchResults()))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await searchFor(wrapper, 'Fight Club')
+    await wrapper.get('.fav-button').trigger('click')
+
+    expect(wrapper.find('dialog').exists()).toBe(true)
+    expect(wrapper.get('dialog h2').text()).toBe('Fight Club')
+    expect(fetchMock).toHaveBeenCalledTimes(1) // seulement la recherche
+
+    await wrapper.get('dialog .secondary').trigger('click') // Annuler
+    expect(wrapper.find('dialog').exists()).toBe(false)
+  })
+
+  it('ajoute un favori avec la note, le commentaire et le token de session', async () => {
     const { wrapper } = await mountSearchView({ loggedIn: true })
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(jsonResponse(getSearchResults()))
       .mockResolvedValueOnce(jsonResponse({ id: 3 }, 201))
     vi.stubGlobal('fetch', fetchMock)
 
-    await wrapper.find('input').setValue('Fight Club')
-    await wrapper.find('form').trigger('submit')
-    await flushPromises()
-    await wrapper.get('button:not([type="submit"])').trigger('click')
+    await searchFor(wrapper, 'Fight Club')
+    await wrapper.get('.fav-button').trigger('click')
+    await wrapper.findAll('dialog .star')[3].trigger('click') // 4 étoiles
+    await wrapper.get('dialog textarea').setValue('  Culte  ')
+    await wrapper.get('dialog form').trigger('submit')
     await flushPromises()
 
     expect(fetchMock).toHaveBeenCalledTimes(2)
@@ -165,8 +221,26 @@ describe('SearchView', () => {
       type: 'movie',
       title: 'Fight Club',
       poster: 'https://example.org/fight-club.jpg',
+      rating: 4,
+      comment: 'Culte', // espaces retirés par la modale
     })
-    expect(wrapper.text()).toContain('Ajouté ✓')
+    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(wrapper.get('.fav-button').text()).toBe('✓ Ajouté !')
+  })
+
+  it('garde la modale ouverte et affiche l’erreur si l’ajout échoue', async () => {
+    const { wrapper } = await mountSearchView({ loggedIn: true })
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(jsonResponse(getSearchResults()))
+      .mockResolvedValueOnce(jsonResponse({ error: 'tmdbId invalide' }, 400)))
+
+    await searchFor(wrapper, 'Fight Club')
+    await wrapper.get('.fav-button').trigger('click')
+    await wrapper.get('dialog form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('dialog').exists()).toBe(true)
+    expect(wrapper.get('dialog .error').text()).toBe('tmdbId invalide')
   })
 
   it('redirige vers la connexion si la session a expiré lors de l’ajout', async () => {
@@ -176,10 +250,9 @@ describe('SearchView', () => {
       .mockResolvedValueOnce(jsonResponse({ error: 'Authentification requise' }, 401))
     vi.stubGlobal('fetch', fetchMock)
 
-    await wrapper.find('input').setValue('Fight Club')
-    await wrapper.find('form').trigger('submit')
-    await flushPromises()
-    await wrapper.get('button:not([type="submit"])').trigger('click')
+    await searchFor(wrapper, 'Fight Club')
+    await wrapper.get('.fav-button').trigger('click')
+    await wrapper.get('dialog form').trigger('submit')
     await flushPromises()
 
     expect(auth.isLoggedIn).toBe(false)

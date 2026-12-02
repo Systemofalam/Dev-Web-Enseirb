@@ -105,10 +105,24 @@ describe('FavoritesView', () => {
     await wrapper.vm.$nextTick()
     await flushPromises()
 
-    const fightClub = wrapper.findAll('li')[0]
-    expect(fightClub.text()).toContain('5/5')
-    expect(fightClub.text()).toContain('Excellent film')
-    expect(wrapper.findAll('li')[1].text()).not.toContain('Excellent film')
+    const [fightClub, breakingBad] = wrapper.findAll('li')
+    // note : 5 étoiles allumées sur 5, annoncée aux lecteurs d'écran
+    expect(fightClub.findAll('.stars .on')).toHaveLength(5)
+    expect(fightClub.get('.stars').attributes('aria-label')).toBe('Note : 5 sur 5')
+    expect(fightClub.get('.comment').text()).toBe('« Excellent film »')
+    // note 0 et commentaire vide : étoiles éteintes, pas de bloc commentaire
+    expect(breakingBad.findAll('.stars .on')).toHaveLength(0)
+    expect(breakingBad.find('.comment').exists()).toBe(false)
+  })
+
+  it('affiche le nombre de favoris', async () => {
+    const { wrapper } = await mountFavoritesView(
+      vi.fn().mockResolvedValue(jsonResponse(favoriteResults)),
+    )
+
+    await flushPromises()
+
+    expect(wrapper.get('.count').text()).toBe('2 œuvres')
   })
 
   it('affiche une erreur si le chargement échoue', async () => {
@@ -122,15 +136,45 @@ describe('FavoritesView', () => {
     expect(wrapper.find('.error').text()).toBe('Erreur 500')
   })
 
-  it('supprime le favori sélectionné après la réponse de l’API', async () => {
+  it('demande une confirmation au premier clic sur « Retirer »', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse(favoriteResults))
+    const { wrapper } = await mountFavoritesView(fetchMock)
+
+    await flushPromises()
+    const removeButton = wrapper.findAll('.remove-button')[0]
+    await removeButton.trigger('click')
+
+    expect(removeButton.text()).toBe('Confirmer ?')
+    expect(removeButton.classes()).toContain('confirming')
+    expect(fetchMock).toHaveBeenCalledTimes(1) // seulement le chargement : rien supprimé
+    expect(wrapper.findAll('li')).toHaveLength(2)
+  })
+
+  it('annule la confirmation au bout de 3 secondes', async () => {
+    vi.useFakeTimers()
+    const { wrapper } = await mountFavoritesView(
+      vi.fn().mockResolvedValueOnce(jsonResponse(favoriteResults)),
+    )
+
+    await flushPromises()
+    const removeButton = wrapper.findAll('.remove-button')[0]
+    await removeButton.trigger('click')
+    await vi.advanceTimersByTimeAsync(3000)
+
+    expect(removeButton.text()).toBe('Retirer')
+    vi.useRealTimers()
+  })
+
+  it('supprime le favori au second clic, après la réponse de l’API', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(jsonResponse(favoriteResults))
       .mockResolvedValueOnce(jsonResponse(null, 204))
     const { wrapper } = await mountFavoritesView(fetchMock)
 
-    await wrapper.vm.$nextTick()
     await flushPromises()
-    await wrapper.findAll('button')[0].trigger('click')
+    const removeButton = wrapper.findAll('.remove-button')[0]
+    await removeButton.trigger('click') // "Confirmer ?"
+    await removeButton.trigger('click') // suppression
     await flushPromises()
 
     expect(fetchMock.mock.calls[1][0]).toBe('/api/me/favorites/1')
@@ -141,6 +185,38 @@ describe('FavoritesView', () => {
     expect(wrapper.findAll('li')).toHaveLength(1)
     expect(wrapper.text()).not.toContain('Fight Club')
     expect(wrapper.text()).toContain('Breaking Bad')
+  })
+
+  it('ouvre la modale pré-remplie et enregistre la modification (PATCH)', async () => {
+    const updated = { ...favoriteResults[0], rating: 3, comment: 'Revu, un peu moins bien' }
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(favoriteResults))
+      .mockResolvedValueOnce(jsonResponse(updated))
+    const { wrapper } = await mountFavoritesView(fetchMock)
+
+    await flushPromises()
+    await wrapper.findAll('li')[0].get('button').trigger('click') // "Modifier"
+
+    // pré-remplissage avec la note et le commentaire actuels
+    expect(wrapper.findAll('dialog .star.active')).toHaveLength(5)
+    expect(wrapper.get('dialog textarea').element.value).toBe('Excellent film')
+    expect(wrapper.get('dialog button[type="submit"]').text()).toBe('Enregistrer')
+
+    await wrapper.findAll('dialog .star')[2].trigger('click') // 3 étoiles
+    await wrapper.get('dialog textarea').setValue('Revu, un peu moins bien')
+    await wrapper.get('dialog form').trigger('submit')
+    await flushPromises()
+
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/me/favorites/1')
+    expect(fetchMock.mock.calls[1][1].method).toBe('PATCH')
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+      rating: 3,
+      comment: 'Revu, un peu moins bien',
+    })
+    // la carte affiche la version renvoyée par le serveur
+    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(wrapper.findAll('li')[0].findAll('.stars .on')).toHaveLength(3)
+    expect(wrapper.findAll('li')[0].get('.comment').text()).toBe('« Revu, un peu moins bien »')
   })
 
   it('redirige vers la connexion si le chargement constate une session expirée', async () => {

@@ -22,6 +22,12 @@ async function mountAuthView() {
   return { wrapper, router }
 }
 
+// Un seul formulaire est visible à la fois : on bascule vers l'inscription
+async function showRegisterForm(wrapper) {
+  await wrapper.get('.switch .link-button').trigger('click')
+  return wrapper.get('form')
+}
+
 function jsonResponse(body, status = 200) {
   return {
     ok: status >= 200 && status < 300,
@@ -37,12 +43,30 @@ describe('AuthView', () => {
     localStorage.clear()
   })
 
-  it('affiche les formulaires de connexion et d’inscription', async () => {
+  it('affiche la connexion par défaut et bascule vers l’inscription', async () => {
     const { wrapper } = await mountAuthView()
 
-    expect(wrapper.findAll('form')).toHaveLength(2)
+    expect(wrapper.findAll('form')).toHaveLength(1)
+    expect(wrapper.find('h1').text()).toBe('Connexion')
     expect(wrapper.text()).toContain('Se connecter')
+
+    await showRegisterForm(wrapper)
+
+    expect(wrapper.findAll('form')).toHaveLength(1)
+    expect(wrapper.find('h1').text()).toBe('Inscription')
     expect(wrapper.text()).toContain("S'inscrire")
+  })
+
+  it('efface l’erreur affichée quand on change de formulaire', async () => {
+    const { wrapper } = await mountAuthView()
+    vi.stubGlobal('fetch', vi.fn())
+
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.find('.error').exists()).toBe(true)
+
+    await showRegisterForm(wrapper)
+
+    expect(wrapper.find('.error').exists()).toBe(false)
   })
 
   it('affiche une erreur si les champs de connexion sont vides', async () => {
@@ -99,9 +123,10 @@ describe('AuthView', () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
 
-    await wrapper.findAll('form')[1].trigger('submit')
+    const registerForm = await showRegisterForm(wrapper)
+    await registerForm.trigger('submit')
 
-    expect(wrapper.findAll('.error')[0].text()).toBe('Email et mot de passe obligatoires')
+    expect(wrapper.find('.error').text()).toBe('Email et mot de passe obligatoires')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -109,7 +134,7 @@ describe('AuthView', () => {
     const { wrapper } = await mountAuthView()
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    const registerForm = wrapper.findAll('form')[1]
+    const registerForm = await showRegisterForm(wrapper)
 
     await registerForm.find('input[type="email"]').setValue('alice@example.org')
     await registerForm.find('input[type="password"]').setValue('court')
@@ -129,7 +154,7 @@ describe('AuthView', () => {
         jsonResponse({ accessToken: 'access-token', refreshToken: 'refresh-token' }),
       )
     vi.stubGlobal('fetch', fetchMock)
-    const registerForm = wrapper.findAll('form')[1]
+    const registerForm = await showRegisterForm(wrapper)
 
     await registerForm.find('input[type="email"]').setValue('alice@example.org')
     await registerForm.find('input[type="password"]').setValue('MotDePasse123!')
