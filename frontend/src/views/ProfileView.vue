@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-const email = ref('')
+import { useAuthStore } from '../stores/auth'
+
+const auth = useAuthStore()
 const favoritesCount = ref(0)
 
+// Email de la session connectée (renseigné par le store à la connexion)
+const email = computed(() => auth.user?.email ?? '')
 const initial = computed(() => email.value.charAt(0).toUpperCase() || '?')
 
 // TODO (9.9 / 3.9) : charger le profil et le résumé d'activité depuis l'API
-// TODO (8.3) : bouton de déconnexion
 </script>
 
 <template>

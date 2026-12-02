@@ -101,22 +101,22 @@ Legend: **Lvl** = priority level from the spec (1 = must, 2 = quality, 3 = bonus
 |-----|-----------------------------------------------------------------|------------|-----|-----|--------|
 | 8.1 | Clean scaffold (remove counter store), layout + navbar          | –          | 1   | Thibault | ☑      |
 | 8.2 | HTTP client (axios/fetch), base URL from env                    | 0.6        | 1   | Thibault | ☐      |
-| 8.3 | Auth store (Pinia): tokens, user, login/register/logout, persisted in localStorage | 8.2 | 1 | Thibault | ☐ |
+| 8.3 | Auth store (Pinia): tokens, user, login/register/logout, persisted in localStorage | 8.2 | 1 | Thibault | ☑ |
 | 8.4 | Interceptor: attach Bearer token, auto-refresh on 401           | 8.3, 3.7   | 3   | Thibault | ☐      |
-| 8.5 | Routes + guard (redirect to login on protected pages)           | 8.3        | 1   | Thibault | ☐      |
-| 8.6 | Global error display (toast / message)                          | 8.2        | 2   | Thibault | ☐      |
-| 8.7 | Favorites store (Pinia)                                         | 8.3, 4.4   | 1   | Thibault | ☐      |
+| 8.5 | Routes + guard (redirect to login on protected pages)           | 8.3        | 1   | Thibault | ☑      |
+| 8.6 | Global error display (toast / message)                          | 8.2        | 2   | Thibault | ☑      |
+| 8.7 | Favorites store (Pinia)                                         | 8.3, 4.4   | 1   | Thibault | ☑      |
 
 ## 9. Frontend – Screens
 
 | ID  | Task                                                            | Depends on | Lvl | Who | Status |
 |-----|-----------------------------------------------------------------|------------|-----|-----|--------|
 | 9.1 | Home page (pitch + links login / register / search)             | 8.1        | 1   | Thibault | ☑      |
-| 9.2 | Register page (form + validation / API errors)                  | 8.3, 3.3   | 1   | Thibault | ☐      |
-| 9.3 | Login page (form + errors)                                      | 8.3, 3.4   | 1   | Thibault | ☐      |
-| 9.4 | Search page (input, results, "Add to favorites" if logged in)   | 8.2, 8.7, 5.2 | 1 | Thibault | ☐      |
+| 9.2 | Register page (form + validation / API errors)                  | 8.3, 3.3   | 1   | Thibault | ☑      |
+| 9.3 | Login page (form + errors)                                      | 8.3, 3.4   | 1   | Thibault | ☑      |
+| 9.4 | Search page (input, results, "Add to favorites" if logged in)   | 8.2, 8.7, 5.2 | 1 | Thibault | ☑      |
 | 9.5 | Detail page (movie / tv)                                        | 8.2, 5.3   | 1   | Thibault | ☑      |
-| 9.6 | My favorites page (list + delete)                               | 8.7, 8.5   | 1   | Thibault | ☐      |
+| 9.6 | My favorites page (list + delete)                               | 8.7, 8.5   | 1   | Thibault | ☑      |
 | 9.7 | Rating / comment UI on favorites                                | 9.6, 4.5   | 3   | Thibault | ☐      |
 | 9.8 | Filters / sort on favorites                                     | 9.6, 4.6   | 3   | Thibault | ☐      |
 | 9.9 | Profile page (activity summary)                                 | 9.6, 3.9   | 3   | Thibault | ☐      |

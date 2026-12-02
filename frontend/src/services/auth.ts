@@ -2,30 +2,15 @@
 //
 // Le backend convertit les clés JSON en snake_case (caseConverter) : la réponse de login
 // contient donc `token` et `refresh_token`. Les erreurs suivent le format
-// `{ error: { message, code } }`.
+// `{ error: { message, code } }`, traduit par readApiError (cf. api-errors.ts).
+
+import { ApiError, NETWORK_ERROR_MESSAGE, readApiError } from './api-errors'
 
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/$/, '')
 
 export type Tokens = {
   accessToken: string
   refreshToken: string
-}
-
-export class AuthError extends Error {
-  constructor(
-    message: string,
-    public readonly status: number,
-    public readonly code?: string,
-  ) {
-    super(message)
-    this.name = 'AuthError'
-  }
-}
-
-// Messages affichés à l'utilisateur, par code d'erreur renvoyé par l'API
-const MESSAGES_BY_CODE: Record<string, string> = {
-  ACCOUNT_ALREADY_EXISTS: 'Un compte existe déjà avec cette adresse email.',
-  INVALID_CREDENTIALS: 'Email ou mot de passe incorrect.',
 }
 
 async function postJson<T>(path: string, body: unknown): Promise<T | null> {
@@ -37,17 +22,12 @@ async function postJson<T>(path: string, body: unknown): Promise<T | null> {
       body: JSON.stringify(body),
     })
   } catch {
-    throw new AuthError('Impossible de joindre le serveur.', 0)
+    throw new ApiError(NETWORK_ERROR_MESSAGE, 0)
   }
 
   if (!response.ok) {
-    const data = (await response.json().catch(() => null)) as {
-      error?: { message?: string; code?: string }
-    } | null
-    const code = data?.error?.code
-    const message =
-      (code && MESSAGES_BY_CODE[code]) ?? data?.error?.message ?? 'Une erreur est survenue.'
-    throw new AuthError(message, response.status, code)
+    const { message, code } = await readApiError(response)
+    throw new ApiError(message, response.status, code)
   }
 
   return response.status === 204 ? null : ((await response.json()) as T)
@@ -68,6 +48,6 @@ export async function loginAccount(email: string, password: string): Promise<Tok
     email,
     password,
   })
-  if (!data) throw new AuthError('Réponse inattendue du serveur.', 500)
+  if (!data) throw new ApiError('Réponse inattendue du serveur.', 500)
   return { accessToken: data.token, refreshToken: data.refresh_token }
 }

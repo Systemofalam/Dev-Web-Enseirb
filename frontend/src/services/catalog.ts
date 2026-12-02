@@ -62,6 +62,10 @@ type TmdbMovieDetail = Omit<TmdbMovieListItem, 'genre_ids'> & {
   genres: Genre[]
 }
 
+type TmdbTvDetail = Omit<TmdbTvListItem, 'genre_ids'> & {
+  genres: Genre[]
+}
+
 type TmdbPage<T> = {
   page: number
   total_pages: number
@@ -235,6 +239,26 @@ async function fetchJson<T>(path: string, params: Record<string, string> = {}): 
 export async function getMovie(tmdbId: number): Promise<MovieDetail> {
   if (USE_MOCKS) return getMockMovie(tmdbId)
   return toMovieDetail(await fetchJson<TmdbMovieDetail>(`/movies/movie/${tmdbId}`))
+}
+
+function tvDetailToItem(raw: TmdbTvDetail): CatalogItem {
+  return tvToItem({ ...raw, genre_ids: raw.genres.map((g) => g.id) })
+}
+
+async function getMockTv(tmdbId: number): Promise<CatalogItem> {
+  const list = await loadMock<(TmdbMovieListItem | TmdbTvListItem)[]>(
+    () => import('../mocks/movies.json'),
+  )
+  const raw = list.find((item): item is TmdbTvListItem => 'name' in item && item.id === tmdbId)
+  if (!raw) throw new CatalogError('Série introuvable (mock)', 404)
+  return tvToItem(raw)
+}
+
+// Élément du catalogue (film ou série) à partir de son identifiant TMDB : utilisé par les favoris
+export async function getCatalogItem(type: MediaType, tmdbId: number): Promise<CatalogItem> {
+  if (type === 'movie') return getMovie(tmdbId)
+  if (USE_MOCKS) return getMockTv(tmdbId)
+  return tvDetailToItem(await fetchJson<TmdbTvDetail>(`/movies/tv/${tmdbId}`))
 }
 
 export async function discoverMovies(page = 1): Promise<CatalogPage> {

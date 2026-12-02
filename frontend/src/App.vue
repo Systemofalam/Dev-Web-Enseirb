@@ -1,10 +1,34 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import ToastContainer from './components/ToastContainer.vue'
+import { useAuthStore } from './stores/auth'
+import { useFavoritesStore } from './stores/favorites'
+import { useToastStore } from './stores/toast'
 
 // Certaines pages (connexion / inscription) occupent tout l'écran, sans la largeur limitée du conteneur
 const route = useRoute()
 const isFullBleed = computed(() => route.meta.fullBleed === true)
+
+// Menu selon la session : connexion / inscription si déconnecté, déconnexion sinon
+const auth = useAuthStore()
+const router = useRouter()
+const toast = useToastStore()
+
+// Les favoris suivent la session : chargés à la connexion, vidés à la déconnexion
+const favorites = useFavoritesStore()
+watch(
+  () => auth.isAuthenticated,
+  () => favorites.load(),
+  { immediate: true },
+)
+
+async function handleLogout() {
+  auth.logout()
+  toast.success('Vous êtes déconnecté.')
+  await router.push('/')
+}
 </script>
 
 <template>
@@ -16,14 +40,21 @@ const isFullBleed = computed(() => route.meta.fullBleed === true)
         <RouterLink to="/search">Rechercher</RouterLink>
         <RouterLink to="/favorites">Mes favoris</RouterLink>
         <RouterLink to="/profile">Profil</RouterLink>
-        <RouterLink to="/login">Connexion</RouterLink>
-        <RouterLink to="/register">Inscription</RouterLink>
+        <template v-if="auth.isAuthenticated">
+          <button type="button" class="nav-button" @click="handleLogout">Déconnexion</button>
+        </template>
+        <template v-else>
+          <RouterLink to="/login">Connexion</RouterLink>
+          <RouterLink to="/register">Inscription</RouterLink>
+        </template>
       </nav>
     </header>
 
     <main class="page" :class="{ 'page--full': isFullBleed }">
       <RouterView />
     </main>
+
+    <ToastContainer />
   </div>
 </template>
 
@@ -64,11 +95,16 @@ const isFullBleed = computed(() => route.meta.fullBleed === true)
 }
 
 /* Liens du menu : pastilles discrètes, survol et page active bien identifiables */
-.site-nav a {
+.site-nav a,
+.nav-button {
   padding: 0.4rem 0.85rem;
+  border: none;
   border-radius: 999px;
+  background: none;
+  font: inherit;
   color: inherit;
   text-decoration: none;
+  cursor: pointer;
   font-weight: 500;
   opacity: 0.75;
   transition:
@@ -77,12 +113,14 @@ const isFullBleed = computed(() => route.meta.fullBleed === true)
     color 0.15s ease;
 }
 
-.site-nav a:hover {
+.site-nav a:hover,
+.nav-button:hover {
   opacity: 1;
   background-color: #8882;
 }
 
-.site-nav a:focus-visible {
+.site-nav a:focus-visible,
+.nav-button:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }

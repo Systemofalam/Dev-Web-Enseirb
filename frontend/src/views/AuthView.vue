@@ -3,8 +3,10 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import movies from '../mocks/movies.json'
+import { errorMessage } from '../services/api-errors'
 import { posterUrl } from '../services/catalog'
 import { useAuthStore } from '../stores/auth'
+import { useToastStore } from '../stores/toast'
 
 // Fond décoratif : affiches uniques issues des données de test (24 = grille 6 x 4)
 const posters = [
@@ -45,6 +47,7 @@ const info = computed(() =>
 )
 
 const auth = useAuthStore()
+const toast = useToastStore()
 const router = useRouter()
 const route = useRoute()
 const isSubmitting = ref(false)
@@ -58,21 +61,21 @@ function redirectTarget(): string {
 }
 
 async function handleSubmit() {
-  // 1. Check and alert if password !== password confirm
+  // 1. Vérifie que les deux mots de passe sont identiques (inscription)
   if (isRegister.value && password.value !== passwordConfirm.value) {
-    alert('Les mots de passe ne correspondent pas.')
+    toast.error('Les mots de passe ne correspondent pas.')
     return
   }
 
-  // 2. Check and alert if email is empty
+  // 2. Vérifie que l'email est renseigné
   if (!email.value) {
-    alert('Veuillez entrer une adresse email.')
+    toast.error('Veuillez entrer une adresse email.')
     return
   }
 
-  // 3. Check and alert if password is empty
+  // 3. Vérifie que le mot de passe est renseigné
   if (!password.value) {
-    alert('Veuillez entrer un mot de passe.')
+    toast.error('Veuillez entrer un mot de passe.')
     return
   }
 
@@ -81,12 +84,15 @@ async function handleSubmit() {
   try {
     if (isRegister.value) {
       await auth.register(email.value, password.value, passwordConfirm.value)
+      toast.success('Compte créé, bienvenue sur SeenFlix !')
     } else {
       await auth.login(email.value, password.value)
+      toast.success('Connexion réussie. Bienvenue !')
     }
     await router.push(redirectTarget())
   } catch (error) {
-    alert(error instanceof Error ? error.message : 'Une erreur est survenue.')
+    // Message renvoyé par l'API (ou message générique), affiché dans un toast
+    toast.error(errorMessage(error))
   } finally {
     isSubmitting.value = false
   }
