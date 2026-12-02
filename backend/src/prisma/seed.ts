@@ -1,3 +1,4 @@
+import { getOrCreateContract } from "../models/contract.model.ts";
 import { prisma } from "./client.ts";
 
 const DEMO_EMAIL = "alice@example.org";
@@ -6,10 +7,6 @@ const DEMO_PASSWORD = "Passw0rd!";
 const FAVORITES = [603, 27205, 155];
 const WATCHED = [603, 27205, 155, 680, 13];
 const RATINGS: Record<number, number> = { 603: 5, 27205: 4, 680: 5, 13: 3 };
-
-async function upsertContract(tmdbId: number) {
-  return prisma.contract.upsert({ where: { tmdbId }, update: {}, create: { tmdbId } });
-}
 
 async function main() {
   const password = await Bun.password.hash(DEMO_PASSWORD);
@@ -30,7 +27,7 @@ async function main() {
   const tmdbIds = new Set([...FAVORITES, ...WATCHED, ...Object.keys(RATINGS).map(Number)]);
   const contracts = new Map<number, string>();
   for (const tmdbId of tmdbIds) {
-    contracts.set(tmdbId, (await upsertContract(tmdbId)).id);
+    contracts.set(tmdbId, (await getOrCreateContract(tmdbId, "movie")).id);
   }
   const contractId = (tmdbId: number) => contracts.get(tmdbId)!;
 

@@ -23,7 +23,7 @@ export async function addFavorite(userId: string, contractId: string): Promise<F
   );
 }
 
-export async function removeFavorite(userId: string, contractId: string): Promise<boolean> {
-  const { count } = await prisma.favorite.deleteMany({ where: { userId, contractId } });
+export async function removeFavorite(userId: string, id: string): Promise<boolean> {
+  const { count } = await prisma.favorite.deleteMany({ where: { id, userId } });
   return count > 0;
 }
