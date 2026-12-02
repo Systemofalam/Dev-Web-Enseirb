@@ -1,14 +1,148 @@
-# Dev-Web-Enseirb
+# SeenFlix
 
-Matériel d’enseignement pour le module de développement web (R&I, 2A).
+Application web pour rechercher des films et des séries, consulter leurs fiches
+et gérer une liste personnelle de favoris notés et commentés.
 
-## Contenu
+- **En ligne** : https://seenflix.thomassajus.fr
+- **Documentation de l'API** : https://seenflix.thomassajus.fr/api/docs
+- **Compte de démo** : `alice@example.org` / `Passw0rd!` (créé par le script de seed)
 
-- `ProjetWeb.md` : sujet détaillé du projet SeenFlix.
-- `ProjetWeb.pdf` : version PDF du sujet (à télécharger / consulter).
+## Fonctionnalités
 
-## Projet des étudiants
+- Inscription et connexion (JWT : access token de 15 min + refresh token de 7 jours, renouvelé automatiquement)
+- Recherche de films et séries via TMDB, avec cache serveur de 10 min
+- Favoris : ajout avec note sur 5 et commentaire, modification, suppression
+- Pages protégées : redirection vers la connexion si la session a expiré
 
-Chaque trinôme doit créer **son propre dépôt** pour développer le projet SeenFlix  
-et ajouter `@Systemofalam` comme collaboratrice.
+## Architecture
 
+```
+  Navigateur
+      │
+      ▼
+ ┌─────────────────┐   /api/*    ┌──────────────────┐   HTTPS   ┌──────────┐
+ │ Frontend Vue 3  │ ──────────▶ │ Backend Express  │ ────────▶ │ API TMDB │
+ │ Vite · Pinia ·  │             │ JWT · cache RAM  │           └──────────┘
+ │ Vue Router      │ ◀────────── │ (10 min)         │
+ └─────────────────┘    JSON     └────────┬─────────┘
+                                          │ Prisma
+                                          ▼
+                                   ┌─────────────┐
+                                   │   SQLite    │
+                                   │ users,      │
+                                   │ favorites   │
+                                   └─────────────┘
+```
+
+- En **développement**, le serveur Vite redirige `/api/*` vers l'API (`localhost:3000`).
+- En **production**, nginx sert le front compilé et redirige `/api/*` vers l'API lancée par PM2.
+
+| Couche | Technologies |
+|---|---|
+| Frontend | Vue 3, Vue Router, Pinia, Vite, Vitest |
+| Backend | Node.js, Express, jsonwebtoken, bcrypt, Vitest + Supertest |
+| Base de données | SQLite via Prisma 7 |
+| Documentation | OpenAPI 3.1 (`backend/openapi.yaml`), page générée par Redocly |
+| CI/CD | GitHub Actions (tests, lint, build) puis déploiement sur VPS (nginx + PM2) |
+
+## Structure du dépôt
+
+```
+backend/
+  index.js            routes /auth et /media, middleware d'authentification
+  favorite.js         routes /me/favorites
+  openapi.yaml        documentation de l'API
+  database/           Prisma : schéma, migrations, accès à la base, seed
+  tests/              tests unitaires du backend
+frontend/
+  src/views/          pages (accueil, connexion, recherche, favoris)
+  src/components/     MediaCard, FavoriteModal
+  src/stores/auth.js  session et renouvellement des tokens
+  src/__tests__/      tests unitaires du frontend
+deploy/               script de déploiement, configuration nginx et PM2
+```
+
+## Prérequis
+
+- **Node.js 24** (ou 22.18+), avec npm
+- Une **clé d'API TMDB** gratuite : https://www.themoviedb.org/settings/api
+- Windows : lancer les commandes dans **Git Bash** (pas dans cmd ni PowerShell)
+- Mac : les outils de développement Apple (`xcode-select --install`), au cas où une dépendance doit être compilée
+
+## Installation (≈ 5 minutes)
+
+```bash
+git clone https://github.com/Yfghj1999/Sajus-Touaibi-Maigne.git
+cd Sajus-Touaibi-Maigne
+bash setup.sh
+```
+
+Puis renseigner `API_READ_ACCESS_TOKEN` dans le fichier `.env` (clé TMDB, sans elle la recherche ne fonctionne pas).
+
+Le script `setup.sh` :
+
+1. vérifie la version de Node.js ;
+2. crée `.env` et `backend/database/.env` à partir des `.env.example`, en générant les secrets JWT
+   (un `.env` existant n'est jamais écrasé) ;
+3. installe les dépendances (`npm ci`) de la base, de l'API et du frontend ;
+4. prépare la base SQLite (`prisma generate` puis `prisma migrate deploy`) et crée le compte de démo ;
+5. génère la page de documentation de l'API.
+
+Il peut être relancé sans risque (par exemple après un `git pull`).
+
+## Lancement
+
+Dans deux terminaux :
+
+```bash
+# Terminal 1 — API sur http://localhost:3000
+cd backend
+npm run dev
+```
+
+```bash
+# Terminal 2 — application sur http://localhost:5173
+cd frontend
+npm run dev
+```
+
+Ouvrir http://localhost:5173 et se connecter avec le compte de démo.
+La documentation de l'API est sur http://localhost:3000/docs.
+
+## Scripts utiles
+
+| Dossier | Commande | Rôle |
+|---|---|---|
+| `backend/database` | `npm run seed` | crée le compte de démo et ses favoris (relançable sans doublon) |
+| `backend/database` | `npm run db:reset` | ⚠️ **efface toute la base**, rejoue les migrations puis le seed |
+| `backend` | `npm test` | tests du backend (base SQLite dédiée aux tests) |
+| `backend` | `npm run test:coverage` | tests + rapport de couverture |
+| `backend` | `npm run docs:lint` | vérifie que `openapi.yaml` est valide |
+| `frontend` | `npx vitest run` | tests du frontend |
+| `frontend` | `npm run lint` | lint (ESLint + oxlint) |
+
+## Après un `git pull`
+
+| Ce qui a changé | Commande |
+|---|---|
+| un `package.json` | `npm install` dans le dossier concerné |
+| `backend/database/prisma/migrations/` | `npx prisma migrate deploy` dans `backend/database` |
+| `backend/database/prisma/schema.prisma` | `npx prisma generate` dans `backend/database` |
+
+## Tests et qualité
+
+La CI (GitHub Actions) vérifie à chaque push : les migrations sur une base vierge,
+les tests du backend, la validité de la documentation, un appel réel à chaque routeur
+de l'API, puis le lint, les tests et le build du frontend.
+Chaque merge sur `main` déclenche ensuite le déploiement automatique sur le VPS.
+
+## Équipe et organisation
+
+| Membre | Rôle principal |
+|---|---|
+| Jonas | Base de données (Prisma, SQLite), tests du backend |
+| Thomas | API REST, authentification, intégration TMDB, déploiement |
+| Edouard | Frontend (Vue), design, branchement de l'API, gestion du projet, gitflow | 
+
+- Une branche par fonctionnalité, fusionnée dans `main` par une pull request relue par un autre membre
+- Messages de commit : `TYPE(scope): description` (ex. `FEAT(auth): …`, `FIX(test): …`)

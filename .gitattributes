@@ -1,0 +1,3 @@
+# Les scripts shell doivent toujours être au format Unix (LF),
+# sinon ils plantent sur Mac et Linux ($'\r': command not found)
+*.sh text eol=lf

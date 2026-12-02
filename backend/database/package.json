@@ -6,7 +6,9 @@
     "prisma": "^7.10.1"
   },
   "scripts": {
-    "test:db": "node --experimental-strip-types scripts/test-db.mjs"
+    "test:db": "node --experimental-strip-types scripts/test-db.mjs",
+    "seed": "node --experimental-strip-types scripts/seed.mjs",
+    "db:reset": "prisma migrate reset --force && npm run seed"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.10.1",
