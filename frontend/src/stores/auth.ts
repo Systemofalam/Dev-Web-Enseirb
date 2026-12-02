@@ -1,0 +1,70 @@
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+
+// Clés de stockage de la session côté client (cf. ProjetWeb.md §9.3 : persistance de la session)
+const ACCESS_TOKEN_KEY = 'seenflix.accessToken'
+const REFRESH_TOKEN_KEY = 'seenflix.refreshToken'
+const USER_KEY = 'seenflix.user'
+
+export type AuthUser = {
+  email: string
+}
+
+export type AuthSession = {
+  accessToken: string
+  refreshToken?: string
+  user?: AuthUser
+}
+
+function readStorage(key: string): string | null {
+  return localStorage.getItem(key)
+}
+
+function readUser(): AuthUser | null {
+  const raw = readStorage(USER_KEY)
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) as AuthUser
+  } catch {
+    return null
+  }
+}
+
+export const useAuthStore = defineStore('auth', () => {
+  // Hydratation depuis le localStorage : la session survit au rechargement de la page
+  const accessToken = ref<string | null>(readStorage(ACCESS_TOKEN_KEY))
+  const refreshToken = ref<string | null>(readStorage(REFRESH_TOKEN_KEY))
+  const user = ref<AuthUser | null>(readUser())
+
+  const isAuthenticated = computed(() => accessToken.value !== null)
+
+  // Enregistre la session renvoyée par l'API (login, puis refresh)
+  function setSession(session: AuthSession) {
+    accessToken.value = session.accessToken
+    refreshToken.value = session.refreshToken ?? null
+    user.value = session.user ?? user.value
+
+    localStorage.setItem(ACCESS_TOKEN_KEY, session.accessToken)
+    if (session.refreshToken) {
+      localStorage.setItem(REFRESH_TOKEN_KEY, session.refreshToken)
+    } else {
+      localStorage.removeItem(REFRESH_TOKEN_KEY)
+    }
+    if (session.user) {
+      localStorage.setItem(USER_KEY, JSON.stringify(session.user))
+    }
+  }
+
+  // Supprime la session (déconnexion)
+  function logout() {
+    accessToken.value = null
+    refreshToken.value = null
+    user.value = null
+
+    localStorage.removeItem(ACCESS_TOKEN_KEY)
+    localStorage.removeItem(REFRESH_TOKEN_KEY)
+    localStorage.removeItem(USER_KEY)
+  }
+
+  return { accessToken, refreshToken, user, isAuthenticated, setSession, logout }
+})
