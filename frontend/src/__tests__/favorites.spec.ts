@@ -51,7 +51,9 @@ describe('favorites store', () => {
 
   it('loads the favorites of the logged-in user', async () => {
     fetchMock.mockResolvedValueOnce(
-      jsonResponse([{ id: 'fav1', contract: { tmdb_id: 550, type: 'movie' } }]),
+      jsonResponse([
+        { id: 'fav1', created_at: '2026-11-20T10:00:00.000Z', contract: { tmdb_id: 550, type: 'movie' } },
+      ]),
     )
     const favorites = useFavoritesStore()
 
@@ -59,7 +61,9 @@ describe('favorites store', () => {
 
     const [, init] = firstCall()
     expect(new Headers(init.headers).get('Authorization')).toBe('Bearer token')
-    expect(favorites.entries).toEqual([{ id: 'fav1', tmdbId: 550, type: 'movie' }])
+    expect(favorites.entries).toEqual([
+      { id: 'fav1', tmdbId: 550, type: 'movie', createdAt: '2026-11-20T10:00:00.000Z' },
+    ])
     expect(favorites.isFavorite(550, 'movie')).toBe(true)
   })
 
@@ -81,7 +85,7 @@ describe('favorites store', () => {
   it('removes an existing favorite when toggled again', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(undefined, 204))
     const favorites = useFavoritesStore()
-    favorites.entries = [{ id: 'fav1', tmdbId: 550, type: 'movie' }]
+    favorites.entries = [{ id: 'fav1', tmdbId: 550, type: 'movie', createdAt: null }]
 
     await favorites.toggle(item)
 

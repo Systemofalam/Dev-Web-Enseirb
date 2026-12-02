@@ -15,10 +15,13 @@ export type FavoriteEntry = {
   id: string
   tmdbId: number
   type: MediaType
+  // Date d'ajout (ISO 8601), utilisée par le résumé d'activité du profil
+  createdAt: string | null
 }
 
 type ApiFavorite = {
   id: string
+  created_at?: string
   contract: { tmdb_id: number; type: MediaType }
 }
 
@@ -51,6 +54,7 @@ export async function fetchFavorites(token: string): Promise<FavoriteEntry[]> {
     id: favorite.id,
     tmdbId: favorite.contract.tmdb_id,
     type: favorite.contract.type,
+    createdAt: favorite.created_at ?? null,
   }))
 }
 
@@ -64,8 +68,8 @@ export async function createFavorite(
     method: 'POST',
     body: JSON.stringify({ tmdbId, type }),
   })
-  const data = (await response.json()) as { id: string }
-  return { id: data.id, tmdbId, type }
+  const data = (await response.json()) as { id: string; created_at?: string }
+  return { id: data.id, tmdbId, type, createdAt: data.created_at ?? null }
 }
 
 // DELETE /me/favorites/:id

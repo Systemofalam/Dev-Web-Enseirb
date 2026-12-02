@@ -118,8 +118,8 @@ Legend: **Lvl** = priority level from the spec (1 = must, 2 = quality, 3 = bonus
 | 9.5 | Detail page (movie / tv)                                        | 8.2, 5.3   | 1   | Thibault | ☑      |
 | 9.6 | My favorites page (list + delete)                               | 8.7, 8.5   | 1   | Thibault | ☑      |
 | 9.7 | Rating / comment UI on favorites                                | 9.6, 4.5   | 3   | Thibault | ☐      |
-| 9.8 | Filters / sort on favorites                                     | 9.6, 4.6   | 3   | Thibault | ☐      |
-| 9.9 | Profile page (activity summary)                                 | 9.6, 3.9   | 3   | Thibault | ☐      |
+| 9.8 | Filters / sort on favorites                                     | 9.6, 4.6   | 3   | Thibault | ☑      |
+| 9.9 | Profile page (activity summary)                                 | 9.6, 3.9   | 3   | Thibault | ☑      |
 | 9.10| UI polish (responsive, loading states, empty states)            | 9.1–9.6    | 3   | Thibault | ☑      |
 
 ## 10. Frontend – Tests
