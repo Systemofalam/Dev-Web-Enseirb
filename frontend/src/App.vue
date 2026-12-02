@@ -64,6 +64,9 @@ function logout() {
 .links a,
 .link-button {
   color: var(--text);
+  font-family: var(--font-title); /* même police que le logo */
+  font-size: 1.3rem;              /* Bebas est étroite : plus grand pour rester lisible */
+  letter-spacing: 0.04em;
   transition: color 0.2s;
 }
 
