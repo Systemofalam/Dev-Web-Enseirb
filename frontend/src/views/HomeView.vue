@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { ref, type Ref } from 'vue'
+
+import MediaCarousel from '../components/MediaCarousel.vue'
+import { discoverMovies, discoverTv, type CatalogItem } from '../services/catalog'
+
 // Présentation courte de SeenFlix (cf. ProjetWeb.md, section 1)
 const features = [
   'Recherchez des films et séries',
@@ -24,6 +29,27 @@ const links = [
     text: 'Inscrivez-vous pour commencer votre liste.',
   },
 ]
+
+// Carrousels « tendances » : chaque liste charge indépendamment, une erreur n'affecte que la sienne
+type CarouselState = { items: CatalogItem[]; loading: boolean; error: string | null }
+
+function loadCarousel(fetcher: () => Promise<{ results: CatalogItem[] }>): Ref<CarouselState> {
+  const state = ref<CarouselState>({ items: [], loading: true, error: null })
+  fetcher()
+    .then((page) => {
+      state.value.items = page.results
+    })
+    .catch(() => {
+      state.value.error = 'Impossible de charger cette liste.'
+    })
+    .finally(() => {
+      state.value.loading = false
+    })
+  return state
+}
+
+const movies = loadCarousel(discoverMovies)
+const tvShows = loadCarousel(discoverTv)
 </script>
 
 <template>
@@ -47,6 +73,26 @@ const links = [
         <p>{{ link.text }}</p>
       </RouterLink>
     </nav>
+
+    <section class="trending">
+      <div class="trending-intro">
+        <h2>Tendances</h2>
+        <p>Découvrez les films et séries les plus populaires du moment.</p>
+      </div>
+
+      <MediaCarousel
+        title="Films tendances"
+        :items="movies.items"
+        :loading="movies.loading"
+        :error="movies.error"
+      />
+      <MediaCarousel
+        title="Séries tendances"
+        :items="tvShows.items"
+        :loading="tvShows.loading"
+        :error="tvShows.error"
+      />
+    </section>
   </section>
 </template>
 
@@ -58,7 +104,7 @@ const links = [
 }
 
 .home-intro {
-  padding: 2.5rem;
+  padding: 1.5rem;
   border-radius: 16px;
   color: #fff;
   background: linear-gradient(135deg, #1e1b4b, #4338ca);
@@ -76,7 +122,7 @@ const links = [
 
 .home-intro h1 {
   margin: 0 0 1rem;
-  font-size: 2.5rem;
+  font-size: 2rem;
   line-height: 1.1;
 }
 
@@ -99,7 +145,7 @@ const links = [
 
 .features li {
   position: relative;
-  padding-left: 1.25rem;
+  padding-left: 1rem;
 }
 
 .features li::before {
@@ -115,8 +161,24 @@ const links = [
 
 .link-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: 1rem;
+}
+
+.trending {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.trending-intro h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.6rem;
+}
+
+.trending-intro p {
+  margin: 0;
+  opacity: 0.75;
 }
 
 .link-card {
