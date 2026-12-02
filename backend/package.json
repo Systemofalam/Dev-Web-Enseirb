@@ -40,9 +40,11 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/ms": "^2.1.0",
     "@types/node": "^26.6.6",
+    "@types/supertest": "^7.2.1",
     "oxfmt": "^0.78.0",
     "oxlint": "^1.96.0",
-    "prisma": "^7.10.1"
+    "prisma": "^7.10.1",
+    "supertest": "^7.3.2"
   },
   "peerDependencies": {
     "typescript": "^7.0.2"

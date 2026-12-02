@@ -89,11 +89,11 @@ Legend: **Lvl** = priority level from the spec (1 = must, 2 = quality, 3 = bonus
 |-----|-----------------------------------------------------------------|------------|-----|-----|--------|
 | 7.1 | `bun test` setup + coverage report (`--coverage`)               | 1.1, 2.7   | 2   | Asad | ☑      |
 | 7.2 | Unit tests: auth service                                        | 3.2, 7.1   | 2   | Asad | ☑      |
-| 7.3 | Unit tests: favorites service                                   | 4.1, 7.1   | 2   | Asad | ☐      |
+| 7.3 | Unit tests: favorites service                                   | 4.1, 7.1   | 2   | Asad | ☑      |
 | 7.4 | Unit tests: TMDB client + cache (mock fetch, HIT/MISS, TTL)     | 5.4, 7.1   | 2   | Asad | ☑      |
-| 7.5 | Unit tests: middlewares (auth, validation, errors)              | 1.6, 3.5, 7.1 | 2 | Asad | ☐      |
-| 7.6 | Integration tests (supertest): register → login → favorites     | 4.4, 7.1   | 3   | Asad | ☐      |
-| 7.7 | Reach ≥ 50 % coverage                                           | 7.2–7.5    | 2   | Asad | ☐      |
+| 7.5 | Unit tests: middlewares (auth, validation, errors)              | 1.6, 3.5, 7.1 | 2 | Asad | ☑      |
+| 7.6 | Integration tests (supertest): register → login → favorites     | 4.4, 7.1   | 3   | Asad | ☑      |
+| 7.7 | Reach ≥ 50 % coverage                                           | 7.2–7.5    | 2   | Asad | ☑      |
 
 ## 8. Frontend – Foundations
 

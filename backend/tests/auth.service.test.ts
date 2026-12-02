@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 
 import jwt from "jsonwebtoken";
@@ -15,9 +15,17 @@ import {
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
-beforeEach(async () => {
-  await prisma.refreshToken.deleteMany();
-  await prisma.user.deleteMany();
+let createdUserIds: string[] = [];
+
+beforeEach(() => {
+  createdUserIds = [];
+});
+
+afterEach(async () => {
+  if (createdUserIds.length === 0) return;
+
+  await prisma.refreshToken.deleteMany({ where: { userId: { in: createdUserIds } } });
+  await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
 });
 
 afterAll(async () => {
@@ -30,6 +38,7 @@ describe("auth service", () => {
     const password = "correct horse battery staple";
 
     const user = await register({ email, password, confirmPassword: password });
+    createdUserIds.push(user.id);
     const stored = await prisma.user.findUniqueOrThrow({ where: { email } });
 
     expect(user).not.toHaveProperty("password");
@@ -42,7 +51,8 @@ describe("auth service", () => {
     const email = `duplicate-${crypto.randomUUID()}@example.test`;
     const password = "correct horse battery staple";
 
-    await register({ email, password, confirmPassword: password });
+    const user = await register({ email, password, confirmPassword: password });
+    createdUserIds.push(user.id);
 
     await expect(register({ email, password, confirmPassword: password })).rejects.toMatchObject({
       status: 409,
@@ -57,7 +67,8 @@ describe("auth service", () => {
 
     const email = `login-${crypto.randomUUID()}@example.test`;
     const password = "correct horse battery staple";
-    await register({ email, password, confirmPassword: password });
+    const user = await register({ email, password, confirmPassword: password });
+    createdUserIds.push(user.id);
 
     await expect(login({ email, password: "incorrect password" })).rejects.toMatchObject({
       status: 401,
@@ -69,6 +80,7 @@ describe("auth service", () => {
     const email = `tokens-${crypto.randomUUID()}@example.test`;
     const password = "correct horse battery staple";
     const user = await register({ email, password, confirmPassword: password });
+    createdUserIds.push(user.id);
 
     const tokens = await login({ email, password });
     const payload = jwt.verify(tokens.token, config.JWT_ACCESS_SECRET);
@@ -87,7 +99,8 @@ describe("auth service", () => {
   test("rotates refresh tokens and rejects reuse of a revoked token", async () => {
     const email = `refresh-${crypto.randomUUID()}@example.test`;
     const password = "correct horse battery staple";
-    await register({ email, password, confirmPassword: password });
+    const user = await register({ email, password, confirmPassword: password });
+    createdUserIds.push(user.id);
     const initialTokens = await login({ email, password });
     const previousToken = await prisma.refreshToken.findUniqueOrThrow({
       where: { tokenHash: hashToken(initialTokens.refreshToken) },
@@ -110,13 +123,14 @@ describe("auth service", () => {
       status: 401,
       code: "INVALID_TOKEN",
     });
-    expect(await prisma.refreshToken.count()).toBe(0);
+    expect(await prisma.refreshToken.count({ where: { userId: user.id } })).toBe(0);
   });
 
   test("logout removes the refresh token", async () => {
     const email = `logout-${crypto.randomUUID()}@example.test`;
     const password = "correct horse battery staple";
-    await register({ email, password, confirmPassword: password });
+    const user = await register({ email, password, confirmPassword: password });
+    createdUserIds.push(user.id);
     const tokens = await login({ email, password });
 
     await logout({ refreshToken: tokens.refreshToken });
