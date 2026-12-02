@@ -42,9 +42,7 @@ function isFavorite(film) {
 async function loadFavorites() {
   if (!auth.isLoggedIn) return
   try {
-    const res = await fetch('/api/me/favorites', {
-      headers: { Authorization: `Bearer ${auth.accessToken}` },
-    })
+    const res = await auth.authFetch('/api/me/favorites')
     if (res.status === 401) {
       auth.logout()        // token invalide : on déconnecte, mais sans rediriger
       return
@@ -88,12 +86,9 @@ async function addFavorite({ rating, comment }) {
   const film = selectedFilm.value
   modalError.value = ''
   try {
-    const res = await fetch('/api/me/favorites', {
+    const res = await auth.authFetch('/api/me/favorites', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${auth.accessToken}`,
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         tmdbId: film.id,
         type: film.type,
