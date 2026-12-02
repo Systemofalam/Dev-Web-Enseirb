@@ -6,8 +6,11 @@ import {
   getFavoriteMovies,
   removeMovieFromFavorite,
 } from "../services/favorites.service.ts";
+import { authMiddleware } from "../middlewares/auth.middleware.ts";
 
 export const profileRouter: Router = Router();
+
+profileRouter.use(authMiddleware);
 
 profileRouter.get("/favorites", async (req, res) => {
   res.status(200).json(await getFavoriteMovies(req.user.id));
