@@ -13,6 +13,7 @@ export default function setup() {
       cwd: databaseDirectory,
       env: process.env,
       stdio: 'inherit',
+      shell: process.platform === 'win32', // sous Windows, npx est un .cmd : il faut passer par le shell
     })
 
     if (result.error) {

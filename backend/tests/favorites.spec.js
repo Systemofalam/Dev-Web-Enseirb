@@ -169,4 +169,123 @@ describe('Routes des favoris', () => {
 
     expect(response.status).toBe(404)
   })
+
+  it('refuse un commentaire de plus de 280 caractères à l’ajout', async () => {
+    const response = await request(createFavoritesApp(userId))
+      .post('/me/favorites')
+      .send({ tmdbId: 550, type: 'movie', title: 'Fight Club', comment: 'a'.repeat(281) })
+
+    expect(response.status).toBe(400)
+  })
+
+  // ---------- PATCH /me/favorites/:id ----------
+
+  describe('modification d’un favori (PATCH)', () => {
+    // crée un favori en base pour l'utilisateur indiqué
+    function createFavoriteFor(ownerId) {
+      return testDatabase.favorite.create({
+        data: {
+          userId: ownerId,
+          tmdbId: 550,
+          type: 'movie',
+          rating: 5,
+          comment: 'Excellent',
+          title: 'Fight Club',
+        },
+      })
+    }
+
+    it('refuse la modification sans utilisateur authentifié', async () => {
+      const favorite = await createFavoriteFor(userId)
+
+      const response = await request(createFavoritesApp())
+        .patch(`/me/favorites/${favorite.id}`)
+        .send({ rating: 3 })
+
+      expect(response.status).toBe(401)
+    })
+
+    it('modifie la note et le commentaire et retourne le favori à jour', async () => {
+      const favorite = await createFavoriteFor(userId)
+
+      const response = await request(createFavoritesApp(userId))
+        .patch(`/me/favorites/${favorite.id}`)
+        .send({ rating: 3, comment: '  Revu, un peu moins bien  ' })
+
+      expect(response.status).toBe(200)
+      expect(response.body).toMatchObject({
+        id: favorite.id,
+        rating: 3,
+        comment: 'Revu, un peu moins bien', // espaces retirés
+        title: 'Fight Club', // champs non envoyés inchangés
+      })
+      await expect(
+        testDatabase.favorite.findUnique({ where: { id: favorite.id } }),
+      ).resolves.toMatchObject({ rating: 3, comment: 'Revu, un peu moins bien' })
+    })
+
+    it('ne modifie que les champs envoyés', async () => {
+      const favorite = await createFavoriteFor(userId)
+
+      const response = await request(createFavoritesApp(userId))
+        .patch(`/me/favorites/${favorite.id}`)
+        .send({ rating: 2 })
+
+      expect(response.status).toBe(200)
+      expect(response.body).toMatchObject({ rating: 2, comment: 'Excellent' })
+    })
+
+    it('accepte une note de 0 (retrait de la note)', async () => {
+      const favorite = await createFavoriteFor(userId)
+
+      const response = await request(createFavoritesApp(userId))
+        .patch(`/me/favorites/${favorite.id}`)
+        .send({ rating: 0 })
+
+      expect(response.status).toBe(200)
+      expect(response.body.rating).toBe(0)
+    })
+
+    it.each([
+      ['une note supérieure à 5', { rating: 9 }],
+      ['une note non entière', { rating: 2.5 }],
+      ['une note qui n’est pas un nombre', { rating: '4' }],
+      ['un commentaire de plus de 280 caractères', { comment: 'a'.repeat(281) }],
+      ['un commentaire qui n’est pas un texte', { comment: 42 }],
+      ['un corps vide', {}],
+    ])('refuse %s', async (_label, body) => {
+      const favorite = await createFavoriteFor(userId)
+
+      const response = await request(createFavoritesApp(userId))
+        .patch(`/me/favorites/${favorite.id}`)
+        .send(body)
+
+      expect(response.status).toBe(400)
+      // rien n'a changé en base
+      await expect(
+        testDatabase.favorite.findUnique({ where: { id: favorite.id } }),
+      ).resolves.toMatchObject({ rating: 5, comment: 'Excellent' })
+    })
+
+    it('ne modifie pas le favori d’un autre utilisateur', async () => {
+      const favorite = await createFavoriteFor(otherUserId)
+
+      const response = await request(createFavoritesApp(userId))
+        .patch(`/me/favorites/${favorite.id}`)
+        .send({ rating: 1 })
+
+      expect(response.status).toBe(404)
+      await expect(
+        testDatabase.favorite.findUnique({ where: { id: favorite.id } }),
+      ).resolves.toMatchObject({ rating: 5 })
+    })
+
+    it.each(['999999', 'abc'])('retourne 404 pour l’identifiant « %s »', async (id) => {
+      const response = await request(createFavoritesApp(userId))
+        .patch(`/me/favorites/${id}`)
+        .send({ rating: 3 })
+
+      expect(response.status).toBe(404)
+    })
+  })
 })
