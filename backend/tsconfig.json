@@ -1,5 +1,13 @@
 {
   "compilerOptions": {
+    "paths": {
+      "@services/*": ["./src/services/*"],
+      "@models/*": ["./src/models/*"],
+      "@middlewares/*": ["./src/middlewares/*"],
+      "@errors/*": ["./src/errors/*"],
+      "@schemas/*": ["./src/schemas/*"],
+      "@/*": ["./src/*"]
+    },
     "target": "esnext",
     "module": "preserve",
     "rewriteRelativeImportExtensions": true,
