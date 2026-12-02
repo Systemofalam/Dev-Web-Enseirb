@@ -1,0 +1,10 @@
+# Configuration du linter de la doc (npm run docs:lint)
+extends:
+  - recommended
+
+rules:
+  # Projet pédagogique : pas de licence open source à déclarer
+  info-license: off
+  info-license-strict: off
+  # On documente volontairement l'adresse locale pour l'équipe de dev
+  no-server-example.com: off

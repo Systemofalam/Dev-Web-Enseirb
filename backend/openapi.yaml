@@ -1,0 +1,564 @@
+openapi: 3.1.0
+
+info:
+  title: SeenFlix API
+  version: 1.0.0
+  description: |
+    API de SeenFlix : comptes utilisateurs, recherche de films et séries (via TMDB)
+    et gestion d'une liste personnelle de favoris.
+
+    **Authentification** : `POST /auth/login` renvoie un `accessToken` (15 min) et un
+    `refreshToken` (7 jours). Les routes `/me/...` attendent l'en-tête
+    `Authorization: Bearer <accessToken>`.
+
+    **Erreurs** : toutes les erreurs ont la forme `{ "error": "message" }`.
+
+servers:
+  - url: https://seenflix.thomassajus.fr/api
+    description: Production (nginx transmet /api/* à l'API)
+  - url: http://localhost:3000
+    description: Développement local
+
+tags:
+  - name: Auth
+    description: Inscription, connexion et renouvellement des tokens
+  - name: Recherche
+    description: Recherche de films et séries (proxy TMDB avec cache de 10 min)
+  - name: Favoris
+    description: Liste personnelle de l'utilisateur connecté (token requis)
+
+paths:
+  # ==================================================================
+  # Auth
+  # ==================================================================
+  /auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Créer un compte
+      description: |
+        Crée un utilisateur. L'email est mis en minuscules et le mot de passe
+        est hashé avec bcrypt avant d'être enregistré (jamais stocké en clair).
+        Le frontend impose en plus un mot de passe d'au moins 8 caractères.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '201':
+          description: Compte créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: bienvenue sur notre site alice
+        '400':
+          description: Email ou mot de passe absent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: un email et un mot de passe sont requis
+        '409':
+          description: Un compte existe déjà avec cet email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: email déjà utilisé
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Se connecter
+      description: |
+        Vérifie les identifiants et renvoie une nouvelle paire de tokens.
+        Le refresh token est enregistré en base (il remplace le précédent).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          description: Connexion réussie
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Tokens'
+                  - type: object
+                    properties:
+                      message:
+                        type: string
+                        example: Connexion réussie
+        '400':
+          description: Email ou mot de passe absent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: un email et un mot de passe sont requis
+        '401':
+          description: Identifiants incorrects (même message que l'email existe ou non)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: email ou mot de passe incorrect
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshTokens
+      summary: Renouveler les tokens
+      description: |
+        Échange un refresh token valide contre une nouvelle paire de tokens.
+        **Rotation** : l'ancien refresh token est remplacé en base, il ne peut
+        donc servir qu'une seule fois.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+                  example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+      responses:
+        '200':
+          description: Nouvelle paire de tokens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tokens'
+        '401':
+          description: Refresh token absent, invalide, expiré ou déjà utilisé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                manquant:
+                  value:
+                    error: refresh token manquant
+                invalide:
+                  value:
+                    error: refresh token invalide ou expiré
+                dejaUtilise:
+                  summary: déjà utilisé (rotation)
+                  value:
+                    error: refresh token révoqué ou déjà utilisé
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ==================================================================
+  # Recherche
+  # ==================================================================
+  /media/search:
+    get:
+      tags: [Recherche]
+      operationId: searchMedia
+      summary: Rechercher des films et des séries
+      description: |
+        Interroge TMDB (`search/multi`) et ne garde que les films et les séries :
+        les personnes (acteurs, réalisateurs) sont filtrées.
+        Les réponses sont mises en cache 10 minutes par mot-clé
+        (les logs du serveur indiquent si la réponse vient du cache ou non).
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Mot-clé recherché (titre d'un film ou d'une série)
+          schema:
+            type: string
+            minLength: 1
+          example: breaking bad
+      responses:
+        '200':
+          description: Liste des œuvres trouvées (éventuellement vide)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Media'
+        '400':
+          description: Paramètre `q` absent ou vide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Paramètre q requis
+        '502':
+          description: TMDB a répondu par une erreur
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: TMDB a répondu 401
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ==================================================================
+  # Favoris (token requis)
+  # ==================================================================
+  /me/favorites:
+    get:
+      tags: [Favoris]
+      operationId: listFavorites
+      summary: Lister mes favoris
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Favoris de l'utilisateur connecté (uniquement les siens)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Favorite'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    post:
+      tags: [Favoris]
+      operationId: addFavorite
+      summary: Ajouter un favori
+      description: |
+        Une même œuvre (`tmdbId` + `type`) ne peut être ajoutée qu'une fois
+        par utilisateur. Un film et une série peuvent avoir le même `tmdbId`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FavoriteInput'
+      responses:
+        '201':
+          description: Favori créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Favorite'
+        '400':
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: tmdbId, type, title, rating, comment ou poster invalide
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: L'œuvre est déjà dans les favoris
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Cette œuvre est déjà dans vos favoris
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /me/favorites/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identifiant du favori (le `id` de la base, pas le `tmdbId`)
+        schema:
+          type: integer
+          minimum: 1
+        example: 12
+
+    patch:
+      tags: [Favoris]
+      operationId: updateFavorite
+      summary: Modifier la note et/ou le commentaire
+      description: |
+        Modification **partielle** : seuls les champs envoyés sont modifiés.
+        Une note de `0` retire la note.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FavoriteUpdate'
+      responses:
+        '200':
+          description: Favori modifié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Favorite'
+        '400':
+          description: Note ou commentaire invalide, ou rien à modifier
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                note:
+                  value:
+                    error: rating doit être un entier entre 0 et 5
+                commentaire:
+                  value:
+                    error: comment doit faire au plus 280 caractères
+                vide:
+                  value:
+                    error: 'rien à modifier : envoyer rating et/ou comment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/FavoriteNotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    delete:
+      tags: [Favoris]
+      operationId: deleteFavorite
+      summary: Retirer un favori
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Favori supprimé (pas de contenu)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/FavoriteNotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token obtenu avec `POST /auth/login` (valable 15 min)
+
+  # Réponses d'erreur communes à plusieurs routes
+  responses:
+    Unauthorized:
+      description: Token absent, invalide ou expiré
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            manquant:
+              value:
+                error: token manquant
+            invalide:
+              value:
+                error: token invalide ou expiré
+    FavoriteNotFound:
+      description: |
+        Favori introuvable, ou appartenant à un autre utilisateur
+        (même réponse dans les deux cas, pour ne rien révéler)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Favori non trouvé
+    ServerError:
+      description: Erreur inattendue du serveur
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: Favori non trouvé
+
+    Message:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    Credentials:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: alice@example.org
+        password:
+          type: string
+          format: password
+          minLength: 1
+          example: Passw0rd!
+
+    Tokens:
+      type: object
+      required: [accessToken, refreshToken]
+      properties:
+        accessToken:
+          type: string
+          description: 'JWT à envoyer dans `Authorization: Bearer ...` (15 min)'
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        refreshToken:
+          type: string
+          description: JWT pour `POST /auth/refresh` (7 jours, usage unique)
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+    Media:
+      type: object
+      required: [id, type, title]
+      properties:
+        id:
+          type: integer
+          description: Identifiant TMDB (à envoyer comme `tmdbId` pour l'ajouter en favori)
+          example: 1396
+        type:
+          type: string
+          enum: [movie, tv]
+          example: tv
+        title:
+          type: string
+          example: Breaking Bad
+        overview:
+          type: string
+          example: Un professeur de chimie atteint d'un cancer…
+        releaseDate:
+          type: string
+          description: Date de sortie (film) ou de première diffusion (série), peut être vide
+          example: '2008-01-20'
+        rating:
+          type: number
+          description: Note moyenne TMDB sur 10 (0 = pas encore notée)
+          example: 8.9
+        poster:
+          type: [string, 'null']
+          format: uri
+          description: URL de l'affiche, `null` si l'œuvre n'en a pas
+          example: https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg
+
+    Favorite:
+      type: object
+      required: [id, userId, tmdbId, type, title, rating, comment, createdAt]
+      properties:
+        id:
+          type: integer
+          description: Identifiant du favori (à utiliser dans `/me/favorites/{id}`)
+          example: 12
+        userId:
+          type: integer
+          example: 3
+        tmdbId:
+          type: integer
+          example: 1396
+        type:
+          type: string
+          enum: [movie, tv]
+          example: tv
+        title:
+          type: string
+          example: Breaking Bad
+        poster:
+          type: [string, 'null']
+          format: uri
+          example: https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg
+        rating:
+          type: integer
+          minimum: 0
+          maximum: 5
+          description: Note de l'utilisateur sur 5 (0 = pas de note)
+          example: 4
+        comment:
+          type: string
+          maxLength: 280
+          example: Culte.
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-12-02T15:30:00.000Z'
+
+    FavoriteInput:
+      type: object
+      required: [tmdbId, type, title]
+      properties:
+        tmdbId:
+          type: integer
+          minimum: 1
+          example: 1396
+        type:
+          type: string
+          enum: [movie, tv]
+          example: tv
+        title:
+          type: string
+          minLength: 1
+          example: Breaking Bad
+        poster:
+          type: [string, 'null']
+          format: uri
+          default: null
+          example: https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg
+        rating:
+          type: integer
+          minimum: 0
+          maximum: 5
+          default: 0
+          example: 4
+        comment:
+          type: string
+          maxLength: 280
+          default: ''
+          example: Culte.
+
+    FavoriteUpdate:
+      type: object
+      minProperties: 1
+      description: Au moins un des deux champs
+      properties:
+        rating:
+          type: integer
+          minimum: 0
+          maximum: 5
+          example: 3
+        comment:
+          type: string
+          maxLength: 280
+          example: Revu, un peu moins bien.
