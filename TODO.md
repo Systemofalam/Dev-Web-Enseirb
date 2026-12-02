@@ -100,9 +100,9 @@ Legend: **Lvl** = priority level from the spec (1 = must, 2 = quality, 3 = bonus
 | ID  | Task                                                            | Depends on | Lvl | Who | Status |
 |-----|-----------------------------------------------------------------|------------|-----|-----|--------|
 | 8.1 | Clean scaffold (remove counter store), layout + navbar          | –          | 1   | Thibault | ☑      |
-| 8.2 | HTTP client (axios/fetch), base URL from env                    | 0.6        | 1   | Thibault | ☐      |
+| 8.2 | HTTP client (axios/fetch), base URL from env                    | 0.6        | 1   | Thibault | ☑      |
 | 8.3 | Auth store (Pinia): tokens, user, login/register/logout, persisted in localStorage | 8.2 | 1 | Thibault | ☑ |
-| 8.4 | Interceptor: attach Bearer token, auto-refresh on 401           | 8.3, 3.7   | 3   | Thibault | ☐      |
+| 8.4 | Interceptor: attach Bearer token, auto-refresh on 401           | 8.3, 3.7   | 3   | Thibault | ☑      |
 | 8.5 | Routes + guard (redirect to login on protected pages)           | 8.3        | 1   | Thibault | ☑      |
 | 8.6 | Global error display (toast / message)                          | 8.2        | 2   | Thibault | ☑      |
 | 8.7 | Favorites store (Pinia)                                         | 8.3, 4.4   | 1   | Thibault | ☑      |

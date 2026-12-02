@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
@@ -22,6 +22,15 @@ async function mountApp(path = '/') {
 describe('App', () => {
   beforeEach(() => {
     localStorage.clear()
+    // Les favoris se chargent à la connexion : on évite tout appel réseau réel pendant les tests
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('[]', { status: 200 }))),
+    )
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('renders the navigation header', async () => {

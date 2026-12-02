@@ -4,11 +4,10 @@
 //   DELETE /me/favorites/:id     -> retire un favori (204)
 //
 // Le backend convertit les clés en snake_case dans les réponses : on lit donc `tmdb_id`, `contract`, etc.
+// Le token est ajouté par le client HTTP (cf. http.ts).
 
 import type { MediaType } from './catalog'
-import { ApiError, NETWORK_ERROR_MESSAGE, readApiError } from './api-errors'
-
-const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/$/, '')
+import { apiRequest } from './http'
 
 // Favori tel qu'il est utilisé par l'interface : l'identifiant sert à le supprimer
 export type FavoriteEntry = {
@@ -25,31 +24,9 @@ type ApiFavorite = {
   contract: { tmdb_id: number; type: MediaType }
 }
 
-async function request(path: string, token: string, init: RequestInit = {}): Promise<Response> {
-  let response: Response
-  try {
-    response = await fetch(`${API_URL}${path}`, {
-      ...init,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    })
-  } catch {
-    throw new ApiError(NETWORK_ERROR_MESSAGE, 0)
-  }
-
-  if (!response.ok) {
-    const { message, code } = await readApiError(response)
-    throw new ApiError(message, response.status, code)
-  }
-  return response
-}
-
 // GET /me/favorites
-export async function fetchFavorites(token: string): Promise<FavoriteEntry[]> {
-  const response = await request('/me/favorites', token)
-  const data = (await response.json()) as ApiFavorite[]
+export async function fetchFavorites(): Promise<FavoriteEntry[]> {
+  const data = await apiRequest<ApiFavorite[]>('/me/favorites', { auth: true })
   return data.map((favorite) => ({
     id: favorite.id,
     tmdbId: favorite.contract.tmdb_id,
@@ -59,20 +36,16 @@ export async function fetchFavorites(token: string): Promise<FavoriteEntry[]> {
 }
 
 // POST /me/favorites
-export async function createFavorite(
-  token: string,
-  tmdbId: number,
-  type: MediaType,
-): Promise<FavoriteEntry> {
-  const response = await request('/me/favorites', token, {
+export async function createFavorite(tmdbId: number, type: MediaType): Promise<FavoriteEntry> {
+  const data = await apiRequest<{ id: string; created_at?: string }>('/me/favorites', {
     method: 'POST',
-    body: JSON.stringify({ tmdbId, type }),
+    body: { tmdbId, type },
+    auth: true,
   })
-  const data = (await response.json()) as { id: string; created_at?: string }
   return { id: data.id, tmdbId, type, createdAt: data.created_at ?? null }
 }
 
 // DELETE /me/favorites/:id
-export async function deleteFavorite(token: string, id: string): Promise<void> {
-  await request(`/me/favorites/${encodeURIComponent(id)}`, token, { method: 'DELETE' })
+export async function deleteFavorite(id: string): Promise<void> {
+  await apiRequest(`/me/favorites/${encodeURIComponent(id)}`, { method: 'DELETE', auth: true })
 }

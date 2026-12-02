@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import type { CatalogItem, MediaType } from '../services/catalog'
-import { errorMessage, ApiError } from '../services/api-errors'
+import { errorMessage } from '../services/api-errors'
 import {
   createFavorite,
   deleteFavorite,
@@ -39,13 +39,6 @@ export const useFavoritesStore = defineStore('favorites', () => {
     return pending.value.has(keyOf(tmdbId, type))
   }
 
-  function token(): string {
-    if (!auth.accessToken) {
-      throw new ApiError('Votre session a expiré. Veuillez vous reconnecter.', 401, 'MISSING_TOKEN')
-    }
-    return auth.accessToken
-  }
-
   function clear() {
     entries.value = []
     loadError.value = null
@@ -59,7 +52,7 @@ export const useFavoritesStore = defineStore('favorites', () => {
     loading.value = true
     loadError.value = null
     try {
-      entries.value = await fetchFavorites(token())
+      entries.value = await fetchFavorites()
     } catch (error) {
       loadError.value = errorMessage(error)
     } finally {
@@ -74,7 +67,7 @@ export const useFavoritesStore = defineStore('favorites', () => {
 
     pending.value.add(key)
     try {
-      await deleteFavorite(token(), entry.id)
+      await deleteFavorite(entry.id)
       entries.value = entries.value.filter((current) => current.id !== entry.id)
       toast.success(`« ${title} » a été retiré de vos favoris.`)
     } catch (error) {
@@ -96,7 +89,7 @@ export const useFavoritesStore = defineStore('favorites', () => {
 
     pending.value.add(key)
     try {
-      const created = await createFavorite(token(), item.tmdbId, item.type)
+      const created = await createFavorite(item.tmdbId, item.type)
       entries.value = [created, ...entries.value]
       toast.success(`« ${item.title} » a été ajouté à vos favoris.`)
     } catch (error) {

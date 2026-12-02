@@ -5,6 +5,9 @@
 //
 // Les vues ne doivent jamais appeler TMDB directement : la clé API ne doit pas être dans le bundle.
 
+import { ApiError } from './api-errors'
+import { apiRequest } from './http'
+
 export type MediaType = 'movie' | 'tv'
 
 // Modèle interne, identique quel que soit le média (film ou série)
@@ -91,7 +94,6 @@ export class CatalogError extends Error {
 }
 
 const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true'
-const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/$/, '')
 
 // --- Normalisation : forme TMDB -> modèle interne ---
 
@@ -224,14 +226,14 @@ async function getMockMovie(tmdbId: number): Promise<MovieDetail> {
 }
 
 async function fetchJson<T>(path: string, params: Record<string, string> = {}): Promise<T> {
-  const query = new URLSearchParams(params).toString()
-  const url = `${API_URL}${path}${query ? `?${query}` : ''}`
-
-  const response = await fetch(url)
-  if (!response.ok) {
-    throw new CatalogError(`Requête échouée : ${response.status}`, response.status)
+  try {
+    return await apiRequest<T>(path, { query: params })
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw new CatalogError(`Requête échouée : ${error.status}`, error.status)
+    }
+    throw error
   }
-  return (await response.json()) as T
 }
 
 // --- API publique du catalogue ---

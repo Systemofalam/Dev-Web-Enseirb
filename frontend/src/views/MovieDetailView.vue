@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { getMovie, posterUrl, type MovieDetail } from '../services/catalog'
+import { useAuthStore } from '../stores/auth'
+import { useFavoritesStore } from '../stores/favorites'
 
 const props = defineProps<{
   type: 'movie' | 'tv'
@@ -10,6 +12,23 @@ const props = defineProps<{
 }>()
 
 const typeLabel = computed(() => (props.type === 'movie' ? 'Film' : 'Série'))
+
+const auth = useAuthStore()
+const favorites = useFavoritesStore()
+
+const isFavorite = computed(() =>
+  movie.value ? favorites.isFavorite(movie.value.tmdbId, movie.value.type) : false,
+)
+const favoriteBusy = computed(() =>
+  movie.value ? favorites.isPending(movie.value.tmdbId, movie.value.type) : false,
+)
+const favoriteLabel = computed(() =>
+  isFavorite.value ? 'Retirer des favoris' : 'Ajouter aux favoris',
+)
+
+function toggleFavorite() {
+  if (movie.value) favorites.toggle(movie.value)
+}
 
 const movie = ref<MovieDetail | null>(null)
 const loading = ref(false)
@@ -87,6 +106,20 @@ watch(() => [props.type, props.id], load, { immediate: true })
           <span class="rating-max">/ 10</span>
           <span class="votes">· {{ votesLabel }}</span>
         </p>
+
+        <div v-if="auth.isAuthenticated" class="actions">
+          <button
+            type="button"
+            class="favorite-toggle"
+            :class="{ 'favorite-toggle--active': isFavorite }"
+            :aria-pressed="isFavorite"
+            :disabled="favoriteBusy"
+            @click="toggleFavorite"
+          >
+            <span aria-hidden="true">{{ isFavorite ? '★' : '☆' }}</span>
+            {{ favoriteLabel }}
+          </button>
+        </div>
 
         <p class="overview">{{ movie.overview }}</p>
 
@@ -213,6 +246,52 @@ watch(() => [props.type, props.id], load, { immediate: true })
   font-size: 0.95rem;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.favorite-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid #4338ca;
+  border-radius: 12px;
+  background: #4338ca11;
+  color: #4338ca;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.favorite-toggle:hover,
+.favorite-toggle:focus-visible {
+  background: #4338ca;
+  color: #fff;
+}
+
+.favorite-toggle--active {
+  border-color: #ca8a04;
+  background: #facc1522;
+  color: #a16207;
+}
+
+.favorite-toggle--active:hover,
+.favorite-toggle--active:focus-visible {
+  background: #ca8a04;
+  color: #fff;
+}
+
+.favorite-toggle:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 .overview {
   margin: 0;
   line-height: 1.6;
@@ -264,7 +343,8 @@ watch(() => [props.type, props.id], load, { immediate: true })
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .genre-card {
+  .genre-card,
+  .favorite-toggle {
     transition: none;
   }
 }
