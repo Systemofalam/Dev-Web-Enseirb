@@ -6,22 +6,22 @@ import {
   getFavoriteMovies,
   removeMovieFromFavorite,
 } from "../services/favorites.service.ts";
-import { authMiddleware } from "../middlewares/auth.middleware.ts";
+import { requireAuth } from "../middlewares/auth.middleware.ts";
 
 export const profileRouter: Router = Router();
 
-profileRouter.use(authMiddleware);
+profileRouter.use(requireAuth);
 
 profileRouter.get("/favorites", async (req, res) => {
-  res.status(200).json(await getFavoriteMovies(req.user.id));
+  res.status(200).json(await getFavoriteMovies(req.user!.id));
 });
 
 profileRouter.post("/favorites", async (req, res) => {
   const { tmdbId, type } = postFavoriteSchema.parse(req.body);
-  res.status(201).json(await addMovieToFavorite(req.user.id, tmdbId, type));
+  res.status(201).json(await addMovieToFavorite(req.user!.id, tmdbId, type));
 });
 
 profileRouter.delete("/favorites/:id", async (req, res) => {
-  await removeMovieFromFavorite(req.user.id, req.params.id);
+  await removeMovieFromFavorite(req.user!.id, req.params.id);
   res.status(204).end();
 });
