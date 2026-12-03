@@ -5,6 +5,8 @@ import {
   getFavoriteMovies,
   removeMovieFromFavorite,
 } from "@services/favorites.service";
+import { getUserRatings } from "@services/ratings.service";
+import { getWatchedMovies } from "@services/watched.service";
 import { Router } from "express";
 
 export const profileRouter: Router = Router();
@@ -23,4 +25,12 @@ profileRouter.post("/favorites", async (req, res) => {
 profileRouter.delete("/favorites/:id", async (req, res) => {
   await removeMovieFromFavorite(req.user!.id, req.params.id);
   res.status(204).end();
+});
+
+profileRouter.get("/watched", async (req, res) => {
+  res.status(200).json(await getWatchedMovies(req.user!.id));
+});
+
+profileRouter.get("/ratings", async (req, res) => {
+  res.status(200).json(await getUserRatings(req.user!.id));
 });

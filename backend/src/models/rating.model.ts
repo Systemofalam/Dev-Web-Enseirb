@@ -13,19 +13,15 @@ export function listRatings(userId: string): Promise<RatingWithContract[]> {
 }
 
 export function findRating(userId: string, contractId: string): Promise<Rating | null> {
-  return prisma.rating.findFirst({ where: { userId, contractId } });
+  return prisma.rating.findUnique({ where: { userId_contractId: { userId, contractId } } });
 }
 
-export async function setRating(
-  userId: string,
-  contractId: string,
-  rating: number,
-): Promise<Rating> {
-  const existing = await findRating(userId, contractId);
-  if (existing) {
-    return prisma.rating.update({ where: { id: existing.id }, data: { rating } });
-  }
-  return prisma.rating.create({ data: { userId, contractId, rating } });
+export function setRating(userId: string, contractId: string, rating: number): Promise<Rating> {
+  return prisma.rating.upsert({
+    where: { userId_contractId: { userId, contractId } },
+    update: { rating },
+    create: { userId, contractId, rating },
+  });
 }
 
 export async function removeRating(userId: string, contractId: string): Promise<boolean> {

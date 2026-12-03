@@ -17,10 +17,11 @@ export function findWatched(userId: string, contractId: string): Promise<Watched
 }
 
 export async function addWatched(userId: string, contractId: string): Promise<Watched> {
-  return (
-    (await findWatched(userId, contractId)) ??
-    prisma.watched.create({ data: { userId, contractId } })
-  );
+  return prisma.watched.upsert({
+    where: { userId_contractId: { userId, contractId } },
+    update: {},
+    create: { userId, contractId },
+  });
 }
 
 export async function removeWatched(userId: string, contractId: string): Promise<boolean> {

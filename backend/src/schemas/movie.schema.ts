@@ -17,5 +17,14 @@ export const movieDetailsParamsSchema = z.object({
     .positive("Parameter 'id' must be a positive integer"),
 });
 
+export const putRatingSchema = z.object({
+  rating: z
+    .number({ error: "Field 'rating' must be an integer between 1 and 5" })
+    .int("Field 'rating' must be an integer between 1 and 5")
+    .min(1, "Field 'rating' must be an integer between 1 and 5")
+    .max(5, "Field 'rating' must be an integer between 1 and 5"),
+});
+
 export type SearchMoviesQuery = z.output<typeof searchMoviesQuerySchema>;
 export type MovieDetailsParams = z.output<typeof movieDetailsParamsSchema>;
+export type PutRatingInput = z.output<typeof putRatingSchema>;
