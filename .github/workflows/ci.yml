@@ -40,8 +40,8 @@ jobs:
     - name: Generate Prisma client
       run: bunx prisma generate --config prisma7.config.ts
 
-    - name: Apply database migrations
-      run: bunx prisma migrate deploy --config prisma7.config.ts
+    - name: Prepare test database
+      run: bun run db:test:setup
 
     - name: Format check
       run: bun run format:check
