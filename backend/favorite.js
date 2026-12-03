@@ -1,5 +1,6 @@
 import express from "express"
 import {createFavorite, deleteFavoriteById, getFavoritesByUserId, updateFavorite} from './database/database.js'
+import { validate, favoriteSchema, favoriteIdSchema } from './validation.js';
 import { validate, favoriteSchema, favoriteIdSchema } from './validation.js'
 
 const meRouter = express.Router();
