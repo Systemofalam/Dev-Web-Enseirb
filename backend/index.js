@@ -7,7 +7,6 @@ import crypto from 'node:crypto';
 import { createUser, login, saveRefreshToken, getRefreshToken } from './database/database.js';
 import { validate, registerSchema, loginSchema, refreshSchema, searchSchema } from './validation.js';
 import path from 'node:path';
-import { validate, registerSchema, loginSchema, refreshSchema, searchSchema } from './validation.js';
 
 // config des variables d'environnement
 dotenv.config({ path: '../.env'});

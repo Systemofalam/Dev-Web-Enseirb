@@ -31,7 +31,7 @@ export const favoriteSchema = z.object({
     title: z.string().trim().min(1, 'title requis'),
     poster: z.url().nullable().default(null),
     rating: z.int().min(0).max(5).default(0),
-    comment: z.string().max(500).default(''),
+    comment: z.string().max(280).default(''),
 });
 
 export const favoriteIdSchema = z.object({
