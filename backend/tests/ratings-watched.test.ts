@@ -77,7 +77,7 @@ describe("watched", () => {
   });
 
   test("rejects an invalid type", async () => {
-    expect((await api("/movies/book/1/watched")).status).toBe(422);
+    expect((await api("/movies/book/1/watched")).status).toBe(400);
   });
 });
 
@@ -96,7 +96,7 @@ describe("rating", () => {
       method: "PUT",
       body: JSON.stringify({ rating }),
     });
-    expect(res.status).toBe(422);
+    expect(res.status).toBe(400);
   });
 
   test("PUT rates, updates without duplicates, and marks as watched", async () => {
