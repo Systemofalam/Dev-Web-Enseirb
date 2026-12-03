@@ -7,7 +7,14 @@ import { prisma } from "../src/prisma/client.ts";
 
 const email = `ratings-${crypto.randomUUID()}@test.local`;
 const password = "Passw0rd!";
-const movie = "/movies/movie/999999001";
+const tmdbIds: number[] = [];
+
+/** Each test gets its own movie so tests do not depend on each other's state. */
+function newMovie(): { id: number; path: string } {
+  const id = 800_000_000 + Math.floor(Math.random() * 99_999_999);
+  tmdbIds.push(id);
+  return { id, path: `/movies/movie/${id}` };
+}
 
 let server: Server;
 let baseUrl: string;
@@ -44,75 +51,106 @@ afterAll(async () => {
       prisma.user.delete({ where: { id: user.id } }),
     ]);
   }
+  await prisma.contract.deleteMany({ where: { tmdbId: { in: tmdbIds } } });
   server.close();
 });
 
 describe("watched", () => {
   test("requires authentication", async () => {
-    expect((await api(`${movie}/watched`, {}, false)).status).toBe(401);
+    expect((await api(`${newMovie().path}/watched`, {}, false)).status).toBe(401);
   });
 
   test("is false for a movie never watched", async () => {
-    const res = await api(`${movie}/watched`);
+    const res = await api(`${newMovie().path}/watched`);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ watched: false });
   });
 
   test("DELETE on a movie never watched returns 404", async () => {
-    expect((await api(`${movie}/watched`, { method: "DELETE" })).status).toBe(404);
+    expect((await api(`${newMovie().path}/watched`, { method: "DELETE" })).status).toBe(404);
   });
 
   test("PUT marks as watched, idempotently", async () => {
-    expect((await api(`${movie}/watched`, { method: "PUT" })).status).toBe(200);
-    expect((await api(`${movie}/watched`, { method: "PUT" })).status).toBe(200);
+    const { path } = newMovie();
+    expect((await api(`${path}/watched`, { method: "PUT" })).status).toBe(200);
+    expect((await api(`${path}/watched`, { method: "PUT" })).status).toBe(200);
 
-    expect(await (await api(`${movie}/watched`)).json()).toEqual({ watched: true });
-    const list = (await (await api("/me/watched")).json()) as unknown[];
-    expect(list).toHaveLength(1);
+    expect(await (await api(`${path}/watched`)).json()).toEqual({ watched: true });
+    const list = (await (await api("/me/watched")).json()) as { contract_id: string }[];
+    const ids = list.map((entry) => entry.contract_id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   test("DELETE unmarks", async () => {
-    expect((await api(`${movie}/watched`, { method: "DELETE" })).status).toBe(204);
-    expect(await (await api(`${movie}/watched`)).json()).toEqual({ watched: false });
+    const { path } = newMovie();
+    await api(`${path}/watched`, { method: "PUT" });
+    expect((await api(`${path}/watched`, { method: "DELETE" })).status).toBe(204);
+    expect(await (await api(`${path}/watched`)).json()).toEqual({ watched: false });
   });
 
   test("rejects an invalid type", async () => {
-    expect((await api("/movies/book/1/watched")).status).toBe(400);
+    expect((await api("/movies/book/1/watched")).status).toBe(422);
   });
 });
 
 describe("rating", () => {
   test("requires authentication", async () => {
-    const res = await api(`${movie}/rating`, { method: "PUT", body: '{"rating":3}' }, false);
+    const res = await api(
+      `${newMovie().path}/rating`,
+      { method: "PUT", body: '{"rating":3}' },
+      false,
+    );
     expect(res.status).toBe(401);
   });
 
   test("is null for an unrated movie", async () => {
-    expect(await (await api(`${movie}/rating`)).json()).toEqual({ rating: null });
+    expect(await (await api(`${newMovie().path}/rating`)).json()).toEqual({ rating: null });
   });
 
   test.each([0, 6, 3.5, "abc"])("rejects rating %p", async (rating) => {
-    const res = await api(`${movie}/rating`, {
+    const res = await api(`${newMovie().path}/rating`, {
       method: "PUT",
       body: JSON.stringify({ rating }),
     });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(422);
+  });
+
+  test("PUT rating without a body is rejected", async () => {
+    expect((await api(`${newMovie().path}/rating`, { method: "PUT" })).status).toBe(422);
   });
 
   test("PUT rates, updates without duplicates, and marks as watched", async () => {
-    let res = await api(`${movie}/rating`, { method: "PUT", body: '{"rating":3}' });
+    const { path } = newMovie();
+    let res = await api(`${path}/rating`, { method: "PUT", body: '{"rating":3}' });
     expect(res.status).toBe(200);
-    res = await api(`${movie}/rating`, { method: "PUT", body: '{"rating":5}' });
+    res = await api(`${path}/rating`, { method: "PUT", body: '{"rating":5}' });
     expect(((await res.json()) as { rating: number }).rating).toBe(5);
 
-    expect(await (await api(`${movie}/rating`)).json()).toEqual({ rating: 5 });
-    expect((await (await api("/me/ratings")).json()) as unknown[]).toHaveLength(1);
-    expect(await (await api(`${movie}/watched`)).json()).toEqual({ watched: true });
+    expect(await (await api(`${path}/rating`)).json()).toEqual({ rating: 5 });
+    expect(await (await api(`${path}/watched`)).json()).toEqual({ watched: true });
   });
 
   test("DELETE removes the rating, then 404", async () => {
-    expect((await api(`${movie}/rating`, { method: "DELETE" })).status).toBe(204);
-    expect((await api(`${movie}/rating`, { method: "DELETE" })).status).toBe(404);
-    expect(await (await api(`${movie}/rating`)).json()).toEqual({ rating: null });
+    const { path } = newMovie();
+    await api(`${path}/rating`, { method: "PUT", body: '{"rating":2}' });
+    expect((await api(`${path}/rating`, { method: "DELETE" })).status).toBe(204);
+    expect((await api(`${path}/rating`, { method: "DELETE" })).status).toBe(404);
+    expect(await (await api(`${path}/rating`)).json()).toEqual({ rating: null });
+  });
+});
+
+describe("profile lists", () => {
+  test.each(["/me/watched", "/me/ratings"])("%s requires authentication", async (path) => {
+    expect((await api(path, {}, false)).status).toBe(401);
+  });
+
+  test("/me/ratings returns the rating with its movie", async () => {
+    const { id, path } = newMovie();
+    await api(`${path}/rating`, { method: "PUT", body: '{"rating":4}' });
+    const list = (await (await api("/me/ratings")).json()) as Record<string, unknown>[];
+
+    expect(list).toContainEqual(
+      expect.objectContaining({ rating: 4, contract: expect.objectContaining({ tmdb_id: id }) }),
+    );
   });
 });

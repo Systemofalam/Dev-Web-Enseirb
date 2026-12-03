@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import { ZodError } from "zod";
 
-import { AppError, NotFoundError, ValidationError } from "../errors/index.ts";
+import { AppError, NotFoundError, UnprocessableEntityError } from "../errors/index.ts";
 import { logger } from "../logger.ts";
 
 interface ErrorBody {
@@ -17,7 +17,7 @@ function toAppError(err: unknown): AppError {
         issue.path.length ? `${issue.path.join(".")}: ${issue.message}` : issue.message,
       )
       .join("; ");
-    return new ValidationError(message || "Validation failed");
+    return new UnprocessableEntityError(message || "Validation failed", "VALIDATION_ERROR");
   }
 
   // Malformed JSON body rejected by express.json()

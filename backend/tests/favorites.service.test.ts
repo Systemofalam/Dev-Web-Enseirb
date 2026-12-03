@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 
 import { NotFoundError } from "../src/errors/index.ts";
 
@@ -26,7 +26,13 @@ const modelMocks = {
   removeFavorite: mock(async (_userId: string, _favoriteId: string) => true),
 };
 
-mock.module("../src/models/index.ts", () => modelMocks);
+// mock.module is process-wide in Bun: keep every real export so other test files
+// importing from models (e.g. createRefreshToken) still resolve, and restore afterwards.
+const realModels = { ...(await import("../src/models/index.ts")) };
+mock.module("../src/models/index.ts", () => ({ ...realModels, ...modelMocks }));
+afterAll(() => {
+  mock.module("../src/models/index.ts", () => realModels);
+});
 
 const { addMovieToFavorite, getFavoriteMovies, removeMovieFromFavorite } =
   await import("../src/services/favorites.service.ts");
