@@ -26,10 +26,10 @@ describe("app", () => {
     expect(await res.json()).toEqual({ status: "ok" });
   });
 
-  test("validation errors use the standard error shape and status 400", async () => {
+  test("validation errors use the standard error shape and status 422", async () => {
     const res = await fetch(`${baseUrl}/movies/search?q=%20`);
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(422);
     expect(await res.json()).toEqual({
       error: {
         message: "q: Query parameter 'q' is required",
@@ -45,7 +45,7 @@ describe("app", () => {
       body: JSON.stringify({ email: "not-an-email", password: "", confirmPassword: "" }),
     });
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(422);
     expect(await res.json()).toMatchObject({
       error: { code: "VALIDATION_ERROR" },
     });
@@ -54,7 +54,7 @@ describe("app", () => {
   test("validates route parameters", async () => {
     const res = await fetch(`${baseUrl}/movies/movie/not-a-number`);
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(422);
     expect(await res.json()).toEqual({
       error: {
         message: "id: Parameter 'id' must be a positive integer",
